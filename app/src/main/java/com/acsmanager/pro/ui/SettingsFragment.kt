@@ -9,7 +9,6 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.acsmanager.pro.R
@@ -36,11 +35,13 @@ class SettingsFragment : Fragment() {
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri: Uri? ->
         if (uri != null) {
+            // 7.0.4：回调可能在页面销毁后触发，提前取 applicationContext，避免 requireContext() 崩溃
+            val ctx = requireContext().applicationContext
             scope.launch {
                 val ok = withContext(Dispatchers.IO) {
                     try {
-                        requireContext().contentResolver.openOutputStream(uri)?.use {
-                            it.write(Prefs.exportJson(requireContext()).toByteArray())
+                        ctx.contentResolver.openOutputStream(uri)?.use {
+                            it.write(Prefs.exportJson(ctx).toByteArray())
                         } != null
                     } catch (t: Throwable) {
                         false
@@ -59,11 +60,12 @@ class SettingsFragment : Fragment() {
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
+            val ctx = requireContext().applicationContext
             scope.launch {
                 val result = withContext(Dispatchers.IO) {
                     try {
-                        val text = requireContext().contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                        text?.let { Prefs.importJson(requireContext(), it) } ?: false
+                        val text = ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                        text?.let { Prefs.importJson(ctx, it) } ?: false
                     } catch (t: Throwable) {
                         false
                     }
@@ -125,21 +127,6 @@ class SettingsFragment : Fragment() {
                 .show()
         }
 
-        binding.themeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            val mode = when (checkedId) {
-                R.id.theme_light -> "light"
-                R.id.theme_dark -> "dark"
-                else -> "system"
-            }
-            Prefs.setThemeMode(requireContext(), mode)
-            when (mode) {
-                "light" -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
-                "dark" -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
-                else -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
-            }
-        }
-
         binding.rowLanguage.setOnClickListener { pickLanguage() }
 
         binding.rowDisableAll.setOnClickListener {
@@ -172,6 +159,7 @@ class SettingsFragment : Fragment() {
         }
 
         refreshUi()
+        bindMotion()
     }
 
     private fun refreshUi() {
@@ -204,21 +192,22 @@ class SettingsFragment : Fragment() {
                 ?: ctx.getString(R.string.settings_tile_target_none)
         } ?: ctx.getString(R.string.settings_tile_target_none)
 
-        val theme = Prefs.themeMode(ctx)
-        binding.themeGroup.check(
-            when (theme) {
-                "light" -> R.id.theme_light
-                "dark" -> R.id.theme_dark
-                else -> R.id.theme_system
-            }
-        )
-
         val lang = Prefs.language(ctx)
         binding.languageValue.text = when (lang) {
             "zh" -> ctx.getString(R.string.lang_zh)
             "en" -> ctx.getString(R.string.lang_en)
             else -> ctx.getString(R.string.theme_system)
         }
+    }
+
+    /** 7.0.4：可点击行按压回弹 + 卡片错峰进场（只在视图创建后播一次）。 */
+    private fun bindMotion() {
+        UiMotion.pressFeedback(
+            binding.rowProtected, binding.rowTileTarget, binding.rowBackup,
+            binding.rowRestore, binding.rowClearLog, binding.rowLanguage,
+            binding.rowDisableAll, binding.rowAbout
+        )
+        (binding.root as? ViewGroup)?.getChildAt(0)?.let { UiMotion.staggerIn(it as? ViewGroup) }
     }
 
     private fun pickProtectedServices() {

@@ -8,7 +8,7 @@
 
     <!-- 搜索 -->
     <com.google.android.material.textfield.TextInputLayout
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        style="@style/Widget.App.TextInput"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="@string/search_app_hint"
@@ -33,7 +33,7 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chip_all"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/Widget.App.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:checked="true"
@@ -41,21 +41,21 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chip_user"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/Widget.App.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/filter_user" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chip_system"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/Widget.App.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/filter_system" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chip_protected"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/Widget.App.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/filter_protected" />
@@ -90,7 +90,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_usage_access"
-                style="@style/Widget.Material3.Button.TextButton"
+                style="@style/Widget.App.Button.Text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="end"
@@ -254,5 +254,6 @@
         android:layout_weight="1"
         android:layout_marginTop="8dp"
         android:clipToPadding="false"
-        android:paddingBottom="16dp" />
+        android:paddingBottom="16dp"
+            android:layoutAnimation="@anim/layout_rise" />
 </LinearLayout>

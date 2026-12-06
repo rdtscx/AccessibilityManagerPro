@@ -141,8 +141,10 @@ class KeepAliveFragment : Fragment() {
     }
 
     private fun loadApps() {
+        // 7.0.4：上下文在进入协程前取好，避免扫描过程中页面销毁导致 requireContext() 抛异常
+        val ctx = requireContext().applicationContext
         scope.launch {
-            val apps = withContext(Dispatchers.IO) { AppsRepository.scan(requireContext()) }
+            val apps = withContext(Dispatchers.IO) { AppsRepository.scan(ctx) }
             allApps = apps
             applyFilter()
         }

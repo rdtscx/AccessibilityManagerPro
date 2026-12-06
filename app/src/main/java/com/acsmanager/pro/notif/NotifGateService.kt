@@ -105,10 +105,12 @@ class NotifGateService : NotificationListenerService() {
             Thread {
                 try {
                     var uid = -1
-                    try {
-                        uid = ctx.packageManager.getPackageUid(pkg, 0)
-                    } catch (t: Throwable) {
-                        Log.w(TAG, "getPackageUid failed for $pkg", t)
+                    if (android.os.Build.VERSION.SDK_INT >= 24) {
+                        try {
+                            uid = ctx.packageManager.getPackageUid(pkg, 0)
+                        } catch (t: Throwable) {
+                            Log.w(TAG, "getPackageUid failed for $pkg", t)
+                        }
                     }
                     runImportance(ctx, pkg, uid, channelId, level)
                 } catch (t: Throwable) {

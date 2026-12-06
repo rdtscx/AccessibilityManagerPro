@@ -44,11 +44,14 @@ object Prefs {
     }
 
     // ---------- 外观 ----------
-    fun themeMode(ctx: Context): String =
-        get(ctx).getString("theme", "system") ?: "system"
-
-    fun setThemeMode(ctx: Context, v: String) {
-        get(ctx).edit().putString("theme", v).apply()
+    /**
+     * 7.0.4：应用内不再支持手动切换明暗，只跟随系统。
+     * 保留清理入口，把历史版本的 theme 键删除，避免旧备份/旧偏好继续影响
+     * （旧值仅用于判断，不再参与任何渲染逻辑）。
+     */
+    fun clearLegacyThemeMode(ctx: Context) {
+        val sp = get(ctx)
+        if (sp.contains("theme")) sp.edit().remove("theme").apply()
     }
 
     fun language(ctx: Context): String =
@@ -90,8 +93,7 @@ object Prefs {
         // 保活提示
         o.put("relaunch_toast", relaunchToastEnabled(ctx))
         o.put("relaunch_toast_text", relaunchToastText(ctx) ?: "")
-        // 外观
-        o.put("theme", themeMode(ctx))
+        // 外观（7.0.4 起不再导出 theme：明暗只跟随系统）
         o.put("language", language(ctx))
         // 无障碍权限页
         o.put("accessperm_user_only", accessPermUserOnly(ctx))
@@ -133,7 +135,6 @@ object Prefs {
                 setBootAccessibilityServices(ctx, jsonToSet(o.optJSONObject("boot_accessibility")))
                 setRelaunchToastEnabled(ctx, o.optBoolean("relaunch_toast", false))
                 setRelaunchToastText(ctx, o.optString("relaunch_toast_text", "").ifBlank { null })
-                setThemeMode(ctx, o.optString("theme", "system"))
                 setLanguage(ctx, o.optString("language", "system"))
                 setAccessPermUserOnly(ctx, o.optBoolean("accessperm_user_only", false))
                 setEventThrottleMs(ctx, o.optLong("event_throttle", 300L))

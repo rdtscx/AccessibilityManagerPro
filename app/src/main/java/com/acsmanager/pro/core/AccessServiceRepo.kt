@@ -47,7 +47,7 @@ object AccessServiceRepo {
                 component = cn,
                 packageName = si.packageName,
                 label = info.resolveInfo.loadLabel(context.packageManager).toString(),
-                summary = if (android.os.Build.VERSION.SDK_INT >= 24) {
+                summary = if (android.os.Build.VERSION.SDK_INT >= 26) {
                     try {
                         info.loadSummary(context.packageManager)?.toString()
                     } catch (t: Throwable) {

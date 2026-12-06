@@ -32,9 +32,10 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="12dp"
                 app:cardElevation="0dp"
-                app:strokeWidth="1dp">
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/line">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -89,10 +90,11 @@
 
             <!-- 能力 -->
             <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
+            app:strokeColor="@color/line"
+            android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="12dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp">
 
@@ -119,10 +121,11 @@
 
             <!-- 说明 -->
             <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
+            app:strokeColor="@color/line"
+            android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="12dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp">
 
@@ -157,10 +160,11 @@
 
             <!-- 操作 -->
             <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
+            app:strokeColor="@color/line"
+            android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="12dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp">
 
@@ -300,12 +304,13 @@
 
             <!-- 安全提示 -->
             <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
+            app:strokeColor="@color/line"            app:strokeWidth="1dp"
+            android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:layout_marginBottom="16dp"
                 app:cardBackgroundColor="?attr/colorErrorContainer"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="12dp"
                 app:cardElevation="0dp">
 
                 <LinearLayout

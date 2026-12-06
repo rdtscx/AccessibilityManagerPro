@@ -12,9 +12,10 @@
         android:layout_marginStart="12dp"
         android:layout_marginTop="12dp"
         android:layout_marginEnd="12dp"
-        app:cardCornerRadius="16dp"
+        app:cardCornerRadius="12dp"
         app:cardElevation="0dp"
-        app:strokeWidth="1dp">
+        app:strokeWidth="1dp"
+        app:strokeColor="@color/line">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -45,7 +46,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_guide"
-                    style="@style/Widget.Material3.Button.TextButton"
+                    style="@style/Widget.App.Button.Text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/status_go_guide" />
@@ -142,7 +143,8 @@
             android:layout_height="match_parent"
             android:clipToPadding="false"
             android:paddingBottom="16dp"
-            android:scrollbars="vertical" />
+            android:scrollbars="vertical"
+            android:layoutAnimation="@anim/layout_rise" />
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
     <TextView

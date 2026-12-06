@@ -220,14 +220,14 @@ class GuideActivity : AppCompatActivity() {
         }
     }
 
-    /** 状态栏颜色跟随主题。 */
+    /** 7.0.4：状态栏颜色只跟随系统明暗（应用内不再有手动主题）。 */
     private fun applyStatusBar() {
-        val isDark = when (Prefs.themeMode(this)) {
-            "light" -> false
-            "dark" -> true
-            else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        }
-        window.statusBarColor = getColor(if (isDark) R.color.status_bar_dark else R.color.status_bar_light)
+        val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        window.statusBarColor = ContextCompat.getColor(
+            this,
+            if (isDark) R.color.status_bar_dark else R.color.status_bar_light
+        )
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !isDark
     }
 

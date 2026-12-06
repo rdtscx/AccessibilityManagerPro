@@ -260,6 +260,9 @@ class SelfGuardService : Service() {
             // 熔断模式下跳过本次检测
             if (AdaptiveHeartbeatManager.isSuspended()) {
                 Log.d(TAG, "circuit breaker active, skip fallback check")
+                // 7.0.4 修复：熔断期间原先直接 return，兜底巡检此后永不再排期，
+                // 一旦 ContentObserver 失效就彻底失去自愈能力。现改为 30 分钟后复查熔断状态。
+                handler.postDelayed(this, 30 * 60_000L)
                 return
             }
             onSecureChanged()
@@ -499,9 +502,8 @@ class SelfGuardService : Service() {
      *  - 把 notification_access_enabled 置 1（总开关）。
      */
     private fun restoreNotificationListenerIfNeeded() {
-        // 快速判断：用户根本没配置过任何通知级别 → 不需要恢复
-        val hasNotifConfig = Prefs.notifLevels(this).isNotEmpty() ||
-                Prefs.notifChannelLevel(this, "", "").let { false } // channel level 用空 pkg 查不到，跳过
+        // 快速判断：用户根本没配置过任何通知级别（或从未开启通知历史）→ 不需要恢复
+        val hasNotifConfig = Prefs.notifLevels(this).isNotEmpty() || Prefs.notifHistoryEnabled(this)
         if (!hasNotifConfig) return
 
         // 通知监听服务已开启 → 无需恢复

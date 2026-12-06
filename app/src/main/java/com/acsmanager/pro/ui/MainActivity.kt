@@ -13,6 +13,7 @@ import android.util.Log
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.Fragment
 import com.acsmanager.pro.R
@@ -50,9 +51,15 @@ class MainActivity : AppCompatActivity() {
 
         if (savedInstanceState == null) {
             showFragment(HomeFragment(), addToBack = false)
+        } else {
+            // 7.0.4 修复：重建（旋转/深色切换）后 Fragment 会被恢复，但底部导航会回到默认首页，
+            // 导致"页面是实验页、Tab 高亮却在首页"。这里按当前 Fragment 反向对齐选中态。
+            syncNavSelection()
         }
 
         binding.bottomNav.setOnItemSelectedListener { item ->
+            // 7.0.4：选中的 Tab 图标弹入（tariff 指示条 spring 曲线）
+            UiMotion.popIn(binding.bottomNav.findViewById(item.itemId))
             val fragment: Fragment = when (item.itemId) {
                 R.id.nav_home -> HomeFragment()
                 R.id.nav_keepalive -> KeepAliveFragment()
@@ -148,9 +155,26 @@ class MainActivity : AppCompatActivity() {
 
     private fun showFragment(fragment: Fragment, addToBack: Boolean) {
         val t = supportFragmentManager.beginTransaction()
+            // 7.0.4：页面切换统一淡入上移（tariff 进场动效）
+            .setCustomAnimations(R.anim.frag_enter, R.anim.frag_exit)
             .replace(R.id.container, fragment)
         if (addToBack) t.addToBackStack(null)
         t.commit()
+    }
+
+    /** 重建后按当前 Fragment 反向对齐底部导航选中态（不触发切换）。 */
+    private fun syncNavSelection() {
+        val current = supportFragmentManager.findFragmentById(R.id.container) ?: return
+        val itemId = when (current) {
+            is KeepAliveFragment -> R.id.nav_keepalive
+            is NotifFragment -> R.id.nav_notif
+            is DevFragment -> R.id.nav_dev
+            is ExpFragment -> R.id.nav_exp
+            is HomeFragment -> R.id.nav_home
+            else -> return
+        }
+        // 直接改 menu 的 checked 状态，避免走监听器再次 replace Fragment
+        binding.bottomNav.menu.findItem(itemId).isChecked = true
     }
 
     /**
@@ -158,16 +182,14 @@ class MainActivity : AppCompatActivity() {
      * 避免状态栏与主界面颜色突兀。
      */
     private fun applyStatusBar() {
-        val isDark = when (Prefs.themeMode(this)) {
-            "light" -> false
-            "dark" -> true
-            else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        }
-        window.statusBarColor = if (isDark) {
-            getColor(R.color.status_bar_dark)
-        } else {
-            getColor(R.color.status_bar_light)
-        }
+        // 7.0.4：只跟随系统明暗，应用内已移除"外观主题"设置
+        val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        // Context.getColor 需 API 23，minSdk 21 必须走 ContextCompat，否则 5.x 直接崩
+        window.statusBarColor = ContextCompat.getColor(
+            this,
+            if (isDark) R.color.status_bar_dark else R.color.status_bar_light
+        )
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !isDark
     }
 

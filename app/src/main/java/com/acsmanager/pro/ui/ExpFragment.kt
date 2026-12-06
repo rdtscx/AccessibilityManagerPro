@@ -1,15 +1,12 @@
 package com.acsmanager.pro.ui
 
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.acsmanager.pro.BuildConfig
 import com.acsmanager.pro.R
@@ -110,20 +107,6 @@ class ExpFragment : Fragment() {
             Prefs.setNotifOverrideEnabled(requireContext(), checked)
         }
 
-        // 主题切换：白天 / 黑夜 / 跟随系统，立即生效
-        binding.themeToggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked || programmaticSwitch) return@addOnButtonCheckedListener
-            val mode = when (checkedId) {
-                R.id.btn_theme_light -> "light"
-                R.id.btn_theme_dark -> "dark"
-                else -> "system"
-            }
-            // 模式未变化时不 recreate，避免不必要的闪烁
-            if (Prefs.themeMode(requireContext()) == mode) return@addOnButtonCheckedListener
-            Prefs.setThemeMode(requireContext(), mode)
-            applyTheme(mode)
-        }
-
         binding.btnRootCheck.setOnClickListener {
             scope.launch {
                 val root = withContext(Dispatchers.IO) { Privilege.hasRoot() }
@@ -148,6 +131,10 @@ class ExpFragment : Fragment() {
                 Toast.LENGTH_LONG
             ).show()
         }
+
+        // 7.0.4 动效：卡片错峰进场 + 可点击行按压回弹
+        (binding.root as? ViewGroup)?.getChildAt(0)?.let { UiMotion.staggerIn(it as? ViewGroup) }
+        UiMotion.pressFeedback(binding.rowNotifHistory)
     }
 
     override fun onResume() {
@@ -166,18 +153,6 @@ class ExpFragment : Fragment() {
         binding.switchNotifOverride.isChecked = Prefs.notifOverrideEnabled(requireContext())
         binding.switchHideRecents.isChecked = Prefs.hideFromRecents(requireContext())
         programmaticSwitch = false
-
-        // 初始化主题按钮选中状态（程序化设置，不触发 listener）
-        val themeBtn = when (Prefs.themeMode(requireContext())) {
-            "light" -> R.id.btn_theme_light
-            "dark" -> R.id.btn_theme_dark
-            else -> R.id.btn_theme_system
-        }
-        if (binding.themeToggle.checkedButtonId != themeBtn) {
-            programmaticSwitch = true
-            binding.themeToggle.check(themeBtn)
-            programmaticSwitch = false
-        }
 
         updateIntervalLabel()
         binding.sliderInterval.value = (Prefs.keepAliveIntervalMs(requireContext()) / 1000f)
@@ -203,18 +178,6 @@ class ExpFragment : Fragment() {
             R.string.exp_interval_value,
             Prefs.keepAliveIntervalMs(requireContext()) / 1000
         )
-    }
-
-    /** 应用主题模式并同步状态栏颜色。 */
-    private fun applyTheme(mode: String) {
-        val nightMode = when (mode) {
-            "light" -> AppCompatDelegate.MODE_NIGHT_NO
-            "dark" -> AppCompatDelegate.MODE_NIGHT_YES
-            else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-        }
-        AppCompatDelegate.setDefaultNightMode(nightMode)
-        // Activity  recreate 后状态栏颜色由 MainActivity 统一设置
-        requireActivity().recreate()
     }
 
     private fun refreshSelfTest() {

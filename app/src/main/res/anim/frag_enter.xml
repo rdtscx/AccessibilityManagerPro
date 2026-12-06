@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tariff 站页面进场：淡入 + 上移 14dp，0.34s 缓出 -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="340"
+    android:interpolator="@android:interpolator/decelerate_cubic">
+    <alpha
+        android:duration="300"
+        android:fromAlpha="0.0"
+        android:toAlpha="1.0" />
+    <translate
+        android:duration="340"
+        android:fromYDelta="3.2%"
+        android:toYDelta="0" />
+</set>

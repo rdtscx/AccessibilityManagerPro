@@ -26,7 +26,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_grant_notif_access"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/Widget.App.Button.Tonal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -46,7 +46,7 @@
 
     <!-- 搜索框（与保活页一致） -->
     <com.google.android.material.textfield.TextInputLayout
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        style="@style/Widget.App.TextInput"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
@@ -72,7 +72,7 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chip_all"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/Widget.App.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:checked="true"
@@ -80,21 +80,21 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chip_user"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/Widget.App.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/filter_user" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chip_system"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/Widget.App.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/filter_system" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chip_set"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/Widget.App.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/notif_filter_set" />
@@ -116,7 +116,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_reset_notif"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="@style/Widget.App.Button.Text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/notif_reset_all" />
@@ -129,5 +129,6 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingBottom="16dp" />
+        android:paddingBottom="16dp"
+            android:layoutAnimation="@anim/layout_rise" />
 </LinearLayout>

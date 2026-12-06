@@ -6,7 +6,7 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:fillColor="#FF000000"
+        android:fillColor="@color/icon_tint"
         android:fillType="evenOdd"
         android:pathData="
             M8,9.5V5a4,4 0 0 1 8,0V9.5H14V5a2,2 0 0 0 -4,0V9.5Z

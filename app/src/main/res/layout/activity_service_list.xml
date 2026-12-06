@@ -30,5 +30,6 @@
         android:layout_height="match_parent"
         android:padding="12dp"
         android:clipToPadding="false"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+        app:layout_behavior="@string/appbar_scrolling_view_behavior"
+            android:layoutAnimation="@anim/layout_rise" />
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

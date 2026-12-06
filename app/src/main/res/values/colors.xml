@@ -1,29 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Material 3 主色：现代蓝 -->
-    <color name="ic_launcher_bg">#2563EB</color>
-    <color name="primary">#2563EB</color>
+    <!--
+    7.0.4 配色：移植 fp 站的浅色体系（冷灰底 + 白面板 + 1px 描边 + 低饱和蓝强调色）
+    语义层：bg 页面底色 / panel 卡片面 / panel2 卡片内嵌块 / line 描边 / text 主文字 / muted 次文字 / dim 辅助
+    -->
+    <color name="ic_launcher_bg">#3F6FD8</color>
+
+    <!-- 品牌与强调色 -->
+    <color name="primary">#3F6FD8</color>
     <color name="on_primary">#FFFFFF</color>
-    <color name="primary_container">#DBEAFE</color>
-    <color name="on_primary_container">#1E3A8A</color>
-    <color name="secondary">#059669</color>
+    <color name="primary_container">#EEF3FD</color>
+    <color name="on_primary_container">#2F5DB8</color>
+    <color name="accent">#3F6FD8</color>
+    <color name="accent_soft">#EEF3FD</color>
+    <color name="accent_border">#DBE6FA</color>
+
+    <color name="secondary">#4B8F6B</color>
     <color name="on_secondary">#FFFFFF</color>
-    <color name="secondary_container">#D1FAE5</color>
-    <color name="on_secondary_container">#064E3B</color>
-    <color name="surface_variant">#EEF1F6</color>
-    <color name="on_surface_variant">#44474E</color>
-    <color name="outline">#74777F</color>
-    <color name="status_ok">#2E7D32</color>
-    <color name="status_warn">#F57C00</color>
-    <color name="status_err">#C62828</color>
-    <color name="chip_bg">#E8F0FE</color>
-    <color name="chip_text">#174EA6</color>
+    <color name="secondary_container">#EEF3FD</color>
+    <color name="on_secondary_container">#2F5DB8</color>
+
+    <!-- 底层语义色 -->
+    <color name="bg">#F7F8FA</color>
+    <color name="panel">#FFFFFF</color>
+    <color name="panel2">#FBFCFD</color>
+    <color name="line">#E6E9EF</color>
+    <color name="line2">#EEF1F5</color>
+    <color name="text">#1E2733</color>
+    <color name="text_secondary">#33404F</color>
+    <color name="muted">#5F6B7A</color>
+    <color name="dim">#8D97A5</color>
+
+    <!-- 兼容旧引用 -->
+    <color name="surface_variant">#FBFCFD</color>
+    <color name="on_surface_variant">#5F6B7A</color>
+    <color name="outline">#8D97A5</color>
+    <color name="outline_variant">#E6E9EF</color>
+    <color name="card_bg">#FFFFFF</color>
+    <color name="primary_dark">#3562C4</color>
+
+    <!-- 状态色 -->
+    <color name="status_ok">#4B8F6B</color>
+    <color name="status_ok_bg">#F2F9F5</color>
+    <color name="status_ok_line">#D8EBDF</color>
+    <color name="status_warn">#B07A1E</color>
+    <color name="status_err">#B4453C</color>
+    <color name="status_err_bg">#FDF1F1</color>
+    <color name="status_muted">#9AA3AF</color>
+
+    <!-- 徽章：中性胶囊，不用高饱和底色 -->
+    <color name="chip_bg">#FBFCFD</color>
+    <color name="chip_text">#3B4A5C</color>
+
     <color name="black">#000000</color>
-    <color name="status_muted">#9E9E9E</color>
-    <!-- 桌面小部件文字（夜间在 values-night 覆盖） -->
-    <color name="widget_text">#1A1B1C</color>
-    <color name="widget_text_sub">#6B7280</color>
-    <!-- 状态栏颜色：跟随主题，避免突兀 -->
-    <color name="status_bar_light">#F8FAFC</color>
-    <color name="status_bar_dark">#121212</color>
+    <color name="white">#FFFFFF</color>
+
+    <!-- 桌面小部件文字 -->
+    <color name="widget_text">#1E2733</color>
+    <color name="widget_text_sub">#8D97A5</color>
+
+    <!-- 状态栏 / 导航栏 -->
+    <color name="status_bar_light">#F7F8FA</color>
+    <color name="status_bar_dark">#0D1218</color>
+    <!-- 图标默认着色：跟随明暗，避免深色模式下黑色图标不可见 -->
+    <color name="icon_tint">#3B4A5C</color>
+    <!-- 状态栏底色：随明暗切换，主题里只引用这一个语义色 -->
+    <color name="status_bar">#F7F8FA</color>
 </resources>

@@ -85,10 +85,7 @@
     <string name="settings_backup">Export config</string>
     <string name="settings_restore">Import config</string>
     <string name="settings_clear_log">Clear event log</string>
-    <string name="settings_theme">Appearance</string>
     <string name="theme_system">System</string>
-    <string name="theme_light">Light</string>
-    <string name="theme_dark">Dark</string>
     <string name="settings_other">Other</string>
     <string name="settings_disable_all">Disable all accessibility services</string>
     <string name="settings_disable_all_confirm">Disable all services now? This takes effect immediately.</string>
@@ -132,11 +129,6 @@
     <string name="exp_doze_mode_desc">Pause app keepalive and slow self-guard to 15min when screen off, auto-resume on screen on — saves standby battery</string>
     <string name="exp_hide_recents">Hide from recents</string>
     <string name="exp_hide_recents_desc">Hide this app from the recent tasks list to prevent accidental swipe-away from killing the accessibility service</string>
-    <string name="exp_theme">Theme</string>
-    <string name="exp_theme_desc">Choose light, dark or follow system — status bar color adapts automatically</string>
-    <string name="exp_theme_light">Light</string>
-    <string name="exp_theme_dark">Dark</string>
-    <string name="exp_theme_system">System</string>
 
     <string name="about_version">Version %1$s</string>
     <string name="about_body">An open-source accessibility service manager: view, toggle and keep alive accessibility services, with Root / Shizuku / ADB channels. For legitimate use only; only enable trusted services.\n\nThis app requests no network access, includes no ads, and collects no data.\n\nThis is the final release. The software is now feature-complete; no further updates will be made and no feedback will be accepted. Thank you for using it.</string>
@@ -372,4 +364,9 @@
     <string name="permdetail_not_granted">Not granted</string>
     <string name="permdetail_adb_hint">via ADB</string>
     <string name="permdetail_switch">Permission switch</string>
+    <string name="channel_detecting">Detecting…</string>
+    <string name="home_hero_label">ACCESSIBILITY MANAGER PRO</string>
+    <string name="home_hero_title">Accessibility Manager</string>
+    <string name="home_hero_sub">Low-power self-monitoring · Keep-alive · Notification control · Follows system theme</string>
+    <string name="home_hero_chip_system">Follows system theme</string>
 </resources>

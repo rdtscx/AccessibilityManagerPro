@@ -174,12 +174,14 @@ class App : Application() {
         }
     }
 
+    /**
+     * 7.0.4：外观主题改为强制跟随系统。
+     * 旧版本允许在实验页/设置页手动指定浅色/深色，现已移除入口；
+     * 这里同时清掉历史遗留的 theme 偏好，避免老用户升级后仍被旧值锁在某个模式里。
+     */
     private fun applyThemeMode() {
-        when (Prefs.themeMode(this)) {
-            "light" -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
-            "dark" -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
-            else -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
-        }
+        Prefs.clearLegacyThemeMode(this)
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
     }
 
     companion object {

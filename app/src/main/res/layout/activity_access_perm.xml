@@ -78,6 +78,7 @@
             android:clipToPadding="false"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
-            android:paddingBottom="16dp" />
+            android:paddingBottom="16dp"
+            android:layoutAnimation="@anim/layout_rise" />
     </LinearLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+    7.0.4 主题：移植 fp 站视觉体系
+    - 明暗两套只由系统配置（values / values-night）决定，应用内不再提供切换入口
+    - 面用 1px 描边代替阴影分层，圆角 12~14dp，强调色低饱和蓝
+    -->
     <style name="Theme.AccessibilityManagerPro" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorOnPrimary">@color/on_primary</item>
@@ -9,17 +15,149 @@
         <item name="colorOnSecondary">@color/on_secondary</item>
         <item name="colorSecondaryContainer">@color/secondary_container</item>
         <item name="colorOnSecondaryContainer">@color/on_secondary_container</item>
-        <item name="colorSurfaceVariant">@color/surface_variant</item>
-        <item name="colorOnSurfaceVariant">@color/on_surface_variant</item>
+
+        <item name="colorSurface">@color/bg</item>
+        <item name="colorOnSurface">@color/text</item>
+        <item name="colorSurfaceVariant">@color/panel2</item>
+        <item name="colorOnSurfaceVariant">@color/muted</item>
+        <item name="colorSurfaceContainerLowest">@color/panel</item>
+        <item name="colorSurfaceContainerLow">@color/panel</item>
+        <item name="colorSurfaceContainer">@color/panel2</item>
+        <item name="colorSurfaceContainerHigh">@color/panel2</item>
+        <item name="colorSurfaceContainerHighest">@color/panel2</item>
         <item name="colorOutline">@color/outline</item>
-        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="colorOutlineVariant">@color/line</item>
+        <item name="colorError">@color/status_err</item>
+        <item name="colorOnError">@color/white</item>
+
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/muted</item>
+        <item name="android:statusBarColor">@color/status_bar</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+
+        <!-- 统一字体：正文偏小、行距偏紧，贴近 fp 的信息密度 -->
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.App.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.App.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.App.BodySmall</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.App.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.App.TitleSmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.App.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.App.LabelMedium</item>
+
+        <!-- 组件默认样式 -->
+        <item name="materialCardViewStyle">@style/Widget.Card</item>
+        <item name="materialButtonStyle">@style/Widget.App.Button</item>
     </style>
 
-    <!-- 能力徽章：深色模式自动切换文字/底色 -->
+    <!-- 深色模式下状态栏/导航栏用深色底（values-night 目录单独覆盖更精确，此处兜底） -->
+
+    <!-- ============ 排版 ============ -->
+    <style name="TextAppearance.App.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:letterSpacing">0.005</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+    </style>
+
+    <style name="TextAppearance.App.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textSize">12.5sp</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:letterSpacing">0.005</item>
+    </style>
+
+    <style name="TextAppearance.App.BodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+    </style>
+
+    <style name="TextAppearance.App.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">14.5sp</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.005</item>
+    </style>
+
+    <style name="TextAppearance.App.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/text</item>
+    </style>
+
+    <style name="TextAppearance.App.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textSize">12.5sp</item>
+        <item name="android:letterSpacing">0.01</item>
+    </style>
+
+    <style name="TextAppearance.App.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:letterSpacing">0.02</item>
+    </style>
+
+    <!-- 页面分区标题：深色字重（不再用高饱和蓝），与 fp 卡片标题一致 -->
+    <style name="TextAppearance.Section" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">14.5sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.005</item>
+    </style>
+
+    <!-- 微标签：9.5sp 大写字距，用于统计块/参数名的说明行（对应 fp 的 .stat b / .hash-label） -->
+    <style name="TextAppearance.Micro" parent="">
+        <item name="android:textSize">9.5sp</item>
+        <item name="android:textColor">@color/dim</item>
+        <item name="android:letterSpacing">0.1</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- 等宽数值：对应 fp 的 .mono / .hash-value -->
+    <style name="TextAppearance.Mono" parent="">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <!-- ============ 容器 ============ -->
+    <!-- 卡片：白面 + 1px 描边 + 14dp 圆角，无阴影（fp .card） -->
+    <style name="Widget.Card" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardBackgroundColor">@color/panel</item>
+        <item name="cardCornerRadius">14dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeColor">@color/line</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="rippleColor">@color/accent_soft</item>
+    </style>
+
+    <!-- 列表项卡片：12dp 圆角同款描边 -->
+    <style name="Widget.ItemCard" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardBackgroundColor">@color/panel</item>
+        <item name="cardCornerRadius">12dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeColor">@color/line</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="rippleColor">@color/accent_soft</item>
+    </style>
+
+    <!-- 内嵌统计块：panel2 底 + 1px 描边 + 9dp 圆角（fp .stat） -->
+    <style name="Widget.StatTile" parent="">
+        <item name="android:background">@drawable/bg_tile</item>
+        <item name="android:paddingStart">11dp</item>
+        <item name="android:paddingEnd">11dp</item>
+        <item name="android:paddingTop">9dp</item>
+        <item name="android:paddingBottom">9dp</item>
+    </style>
+
+    <!-- 能力徽章：描边胶囊 -->
     <style name="ChipBadge">
         <item name="android:background">@drawable/badge_chip</item>
-        <item name="android:textSize">11sp</item>
+        <item name="android:textSize">10.5sp</item>
         <item name="android:textColor">@color/chip_text</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:paddingStart">8dp</item>
         <item name="android:paddingEnd">8dp</item>
         <item name="android:paddingTop">2dp</item>
@@ -27,24 +165,73 @@
         <item name="android:includeFontPadding">false</item>
     </style>
 
-    <!-- 现代化卡片：统一 16dp 圆角 -->
-    <style name="Widget.Card" parent="Widget.Material3.CardView.Elevated">
-        <item name="cardCornerRadius">16dp</item>
-        <item name="cardElevation">1dp</item>
-        <item name="strokeWidth">0dp</item>
+    <!-- ============ 按钮 / 筛选片 ============ -->
+    <style name="Widget.App.Button" parent="Widget.Material3.Button">
+        <item name="android:textSize">13sp</item>
+        <item name="cornerRadius">10dp</item>
+        <item name="android:letterSpacing">0.02</item>
+        <item name="android:textAllCaps">false</item>
     </style>
 
-    <!-- 现代化设置项卡片（用于保活/通知/开发者/实验列表项） -->
-    <style name="Widget.ItemCard" parent="Widget.Material3.CardView.Elevated">
-        <item name="cardCornerRadius">14dp</item>
-        <item name="cardElevation">0dp</item>
-        <item name="strokeColor">?attr/colorOutlineVariant</item>
+    <style name="Widget.App.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:textSize">12.5sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0.02</item>
+        <item name="cornerRadius">10dp</item>
+        <item name="strokeColor">@color/line</item>
         <item name="strokeWidth">1dp</item>
+        <item name="android:textColor">@color/accent</item>
+        <item name="iconTint">@color/accent</item>
+        <item name="backgroundTint">@color/panel</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
     </style>
 
-    <!-- 页面分区标题 -->
-    <style name="TextAppearance.Section" parent="TextAppearance.Material3.TitleMedium">
-        <item name="android:textColor">?attr/colorPrimary</item>
-        <item name="android:textStyle">bold</item>
+    <style name="Widget.App.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:textSize">12.5sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0.02</item>
+        <item name="cornerRadius">10dp</item>
+        <item name="backgroundTint">@color/accent_soft</item>
+        <item name="android:textColor">@color/on_primary_container</item>
+        <item name="iconTint">@color/on_primary_container</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+    </style>
+
+    <style name="Widget.App.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textSize">12.5sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/accent</item>
+        <item name="cornerRadius">8dp</item>
+    </style>
+
+    <style name="Widget.App.Button.Icon" parent="Widget.Material3.Button.IconButton.Filled.Tonal">
+        <item name="backgroundTint">@color/panel2</item>
+        <item name="iconTint">@color/muted</item>
+    </style>
+
+    <!-- 筛选片：选中为浅蓝底 + 蓝字，未选中为白底描边（fp .chip） -->
+    <style name="Widget.App.Chip" parent="Widget.Material3.Chip.Filter">
+        <item name="android:textSize">11.5sp</item>
+        <item name="chipCornerRadius">8dp</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipStrokeColor">@color/line</item>
+        <item name="chipBackgroundColor">@color/chip_bg_selector</item>
+        <item name="android:textColor">@color/chip_color_selector</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="chipMinHeight">30dp</item>
+    </style>
+
+    <style name="Widget.App.TextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">10dp</item>
+        <item name="boxCornerRadiusTopEnd">10dp</item>
+        <item name="boxCornerRadiusBottomStart">10dp</item>
+        <item name="boxCornerRadiusBottomEnd">10dp</item>
+        <item name="boxStrokeColor">@color/accent</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="hintTextColor">@color/muted</item>
     </style>
 </resources>

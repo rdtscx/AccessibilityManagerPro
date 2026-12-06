@@ -193,10 +193,31 @@ object AdaptiveHeartbeatManager {
             pm.isScreenOn
         }
 
-        // 电池状态
+        // 电池状态（isCharging 需 API 23；5.x 走粘性广播读取，避免 NoSuchMethodError 崩溃）
         val bm = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
-        isCharging = bm?.isCharging ?: false
-        batteryLevel = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+        isCharging = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                bm?.isCharging ?: false
+            } catch (t: Throwable) {
+                readChargingFromStickyBroadcast(context)
+            }
+        } else {
+            readChargingFromStickyBroadcast(context)
+        }
+        batteryLevel = try {
+            bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+        } catch (t: Throwable) {
+            -1
+        }
+    }
+
+    /** 兜底：从 ACTION_BATTERY_CHANGED 粘性广播读取充电状态（兼容 API 21/22）。 */
+    private fun readChargingFromStickyBroadcast(context: Context): Boolean = try {
+        val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+        status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+    } catch (t: Throwable) {
+        false
     }
 
     /**

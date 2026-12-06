@@ -14,6 +14,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.acsmanager.pro.R
 import com.acsmanager.pro.core.AccessServiceRepo
 import com.acsmanager.pro.core.AccessibilitySettingsObserver
@@ -23,6 +24,9 @@ import com.acsmanager.pro.selfguard.SelfAccessService
 import com.acsmanager.pro.selfguard.SelfGuardService
 import com.acsmanager.pro.util.Prefs
 import com.acsmanager.pro.watchdog.WatchdogService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 首页：无障碍自监控（ContentObserver 低耗电）、服务状态、看门狗、授权通道、今日统计与快捷入口。
@@ -52,6 +56,9 @@ class HomeFragment : Fragment() {
             refresh()
         }
 
+        // 页头版本胶囊：取构建期真实版本号，避免与安装包不一致
+        binding.tvHeroVersion.text = "v" + com.acsmanager.pro.BuildConfig.VERSION_NAME
+
         binding.btnEnableSelfAccess.setOnClickListener {
             try {
                 startActivity(
@@ -63,26 +70,7 @@ class HomeFragment : Fragment() {
             }
         }
 
-        binding.switchSelfGuard.setOnCheckedChangeListener { _, checked ->
-            val ctx = requireContext()
-            Prefs.setSelfGuardEnabled(ctx, checked)
-            if (checked) {
-                // 用户手动开启：清除"禁用自动开启"标记，恢复通道联动能力
-                Prefs.setAutoSelfGuardDisabledByUser(ctx, false)
-                if (Build.VERSION.SDK_INT >= 33 &&
-                    ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS)
-                    != PackageManager.PERMISSION_GRANTED
-                ) {
-                    notifPermLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                }
-                SelfGuardService.start(ctx)
-                Toast.makeText(ctx, R.string.self_guard_enabled_toast, Toast.LENGTH_SHORT).show()
-            } else {
-                // 用户手动关闭：记录豁免标记，此后不再被授权通道联动自动开启
-                Prefs.setAutoSelfGuardDisabledByUser(ctx, true)
-                SelfGuardService.stop(ctx)
-            }
-        }
+        binding.switchSelfGuard.setOnCheckedChangeListener { _, checked -> onSelfGuardToggled(checked) }
 
         binding.sliderGuardDelay.addOnChangeListener { _, value, fromUser ->
             if (!fromUser) return@addOnChangeListener
@@ -90,21 +78,7 @@ class HomeFragment : Fragment() {
             updateGuardDelayLabel()
         }
 
-        binding.switchWatchdog.setOnCheckedChangeListener { _, checked ->
-            val ctx = requireContext()
-            Prefs.setWatchdogEnabled(ctx, checked)
-            if (checked) {
-                if (Build.VERSION.SDK_INT >= 33 &&
-                    ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS)
-                    != PackageManager.PERMISSION_GRANTED
-                ) {
-                    notifPermLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                }
-                WatchdogService.start(ctx)
-            } else {
-                WatchdogService.stop(ctx)
-            }
-        }
+        binding.switchWatchdog.setOnCheckedChangeListener { _, checked -> onWatchdogToggled(checked) }
 
         binding.btnGuide.setOnClickListener {
             try {
@@ -149,6 +123,9 @@ class HomeFragment : Fragment() {
         binding.tvHeartbeatMode.setOnClickListener { showHeartbeatModePicker() }
 
         // V5.0：一键优化（仅无障碍开启时可点击）
+        // 7.0.4 进场：首页卡片错峰浮现
+        (binding.root as? ViewGroup)?.getChildAt(0)?.let { UiMotion.staggerIn(it as? ViewGroup) }
+
         binding.btnOneClickOptimize.setOnClickListener {
             try {
                 performOneClickOptimize()
@@ -160,6 +137,48 @@ class HomeFragment : Fragment() {
                     Toast.LENGTH_LONG
                 ).show()
             }
+        }
+    }
+
+    /**
+     * 自监控开关的唯一处理入口（7.0.4 修复：此前 onViewCreated 与 refresh 各绑一套监听，
+     * 两套逻辑不一致——旧的一套不会清除"用户手动关闭"标记，导致再次开启后仍不参与通道联动）。
+     */
+    private fun onSelfGuardToggled(checked: Boolean) {
+        val ctx = requireContext()
+        Prefs.setSelfGuardEnabled(ctx, checked)
+        if (checked) {
+            // 用户手动开启：清除"禁用自动开启"标记，恢复通道联动能力
+            Prefs.setAutoSelfGuardDisabledByUser(ctx, false)
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                notifPermLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+            SelfGuardService.start(ctx)
+            Toast.makeText(ctx, R.string.self_guard_enabled_toast, Toast.LENGTH_SHORT).show()
+        } else {
+            // 用户手动关闭：记录豁免标记，此后不再被授权通道联动自动开启
+            Prefs.setAutoSelfGuardDisabledByUser(ctx, true)
+            SelfGuardService.stop(ctx)
+        }
+    }
+
+    /** 看门狗开关的唯一处理入口。 */
+    private fun onWatchdogToggled(checked: Boolean) {
+        val ctx = requireContext()
+        Prefs.setWatchdogEnabled(ctx, checked)
+        if (checked) {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                notifPermLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+            WatchdogService.start(ctx)
+        } else {
+            WatchdogService.stop(ctx)
         }
     }
 
@@ -251,23 +270,11 @@ class HomeFragment : Fragment() {
         try {
             SelfGuardService.enableIfChannelReady(ctx) {
                 if (isAdded && _binding != null) {
+                    // 只同步开关外观，监听器统一由 onSelfGuardToggled 处理（避免两套逻辑分叉）
                     binding.switchSelfGuard.setOnCheckedChangeListener(null)
                     binding.switchSelfGuard.isChecked = Prefs.isSelfGuardEnabled(requireContext())
                     binding.switchSelfGuard.setOnCheckedChangeListener { _, checked ->
-                        val c = requireContext()
-                        Prefs.setSelfGuardEnabled(c, checked)
-                        if (checked) {
-                            if (Build.VERSION.SDK_INT >= 33 &&
-                                ContextCompat.checkSelfPermission(c, android.Manifest.permission.POST_NOTIFICATIONS)
-                                != PackageManager.PERMISSION_GRANTED
-                            ) {
-                                notifPermLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                            SelfGuardService.start(c)
-                            Toast.makeText(c, R.string.self_guard_enabled_toast, Toast.LENGTH_SHORT).show()
-                        } else {
-                            SelfGuardService.stop(c)
-                        }
+                        onSelfGuardToggled(checked)
                     }
                 }
             }
@@ -283,7 +290,9 @@ class HomeFragment : Fragment() {
         binding.selfAccessStatus.setTextColor(
             ContextCompat.getColor(ctx, if (enabled) R.color.status_ok else R.color.status_err)
         )
-        binding.selfAccessDot.setBackgroundColor(
+        // 7.0.4 修复：原先用 setBackgroundColor 会把圆形 drawable 覆盖成方块，
+        // 改为着色（tint）保留圆形轮廓
+        binding.selfAccessDot.backgroundTintList = android.content.res.ColorStateList.valueOf(
             ContextCompat.getColor(ctx, if (enabled) R.color.status_ok else R.color.status_err)
         )
         binding.btnEnableSelfAccess.isEnabled = !enabled
@@ -299,22 +308,7 @@ class HomeFragment : Fragment() {
         // 关键：先解绑再设值，防止程序回写触发监听导致意外启动/Toast（与 v1.3 开关循环同源问题）
         binding.switchSelfGuard.setOnCheckedChangeListener(null)
         binding.switchSelfGuard.isChecked = Prefs.isSelfGuardEnabled(ctx)
-        binding.switchSelfGuard.setOnCheckedChangeListener { _, checked ->
-            val c = requireContext()
-            Prefs.setSelfGuardEnabled(c, checked)
-            if (checked) {
-                if (Build.VERSION.SDK_INT >= 33 &&
-                    ContextCompat.checkSelfPermission(c, android.Manifest.permission.POST_NOTIFICATIONS)
-                    != PackageManager.PERMISSION_GRANTED
-                ) {
-                    notifPermLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                }
-                SelfGuardService.start(c)
-                Toast.makeText(c, R.string.self_guard_enabled_toast, Toast.LENGTH_SHORT).show()
-            } else {
-                SelfGuardService.stop(c)
-            }
-        }
+        binding.switchSelfGuard.setOnCheckedChangeListener { _, checked -> onSelfGuardToggled(checked) }
         updateGuardDelayLabel()
         binding.sliderGuardDelay.value =
             (Prefs.selfGuardDelayMs(ctx) / 1000f).coerceIn(0.5f, 10f)
@@ -322,30 +316,23 @@ class HomeFragment : Fragment() {
         // 看门狗
         binding.switchWatchdog.setOnCheckedChangeListener(null)
         binding.switchWatchdog.isChecked = Prefs.isWatchdogEnabled(ctx)
-        binding.switchWatchdog.setOnCheckedChangeListener { _, checked ->
-            val c = requireContext()
-            Prefs.setWatchdogEnabled(c, checked)
-            if (checked) {
-                if (Build.VERSION.SDK_INT >= 33 &&
-                    ContextCompat.checkSelfPermission(c, android.Manifest.permission.POST_NOTIFICATIONS)
-                    != PackageManager.PERMISSION_GRANTED
-                ) {
-                    notifPermLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                }
-                WatchdogService.start(c)
-            } else {
-                WatchdogService.stop(c)
-            }
-        }
+        binding.switchWatchdog.setOnCheckedChangeListener { _, checked -> onWatchdogToggled(checked) }
 
-        // 授权通道
-        binding.tvChannel.text = getString(Privilege.bestChannel(ctx).labelRes)
+        // 授权通道：Root 探测会 fork su 进程，最坏阻塞数秒，必须放后台线程，
+        // 否则每次下拉/回到首页都可能主线程卡死（ANR）。
+        binding.tvChannel.setText(R.string.channel_detecting)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val labelRes = withContext(Dispatchers.IO) {
+                Privilege.bestChannel(ctx.applicationContext).labelRes
+            }
+            if (_binding != null) binding.tvChannel.setText(labelRes)
+        }
         updateShizukuUi(ctx)
 
-        // 统计
-        binding.tvStatProtected.text = Prefs.keepAliveApps(ctx).size.toString()
-        binding.tvStatRelaunch.text = Prefs.relaunchCount(ctx).toString()
-        binding.tvStatBlock.text = Prefs.notifBlockCount(ctx).toString()
+        // 统计：数字滚动（首次进入从 0 滚到真实值，之后从旧值滚到新值）
+        UiMotion.countUp(binding.tvStatProtected, Prefs.keepAliveApps(ctx).size)
+        UiMotion.countUp(binding.tvStatRelaunch, Prefs.relaunchCount(ctx))
+        UiMotion.countUp(binding.tvStatBlock, Prefs.notifBlockCount(ctx))
 
         // V3.3：健康度仪表盘
         updateHealthDashboard(ctx)

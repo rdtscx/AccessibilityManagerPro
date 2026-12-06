@@ -85,10 +85,7 @@
     <string name="settings_backup">导出配置</string>
     <string name="settings_restore">导入配置</string>
     <string name="settings_clear_log">清空事件记录</string>
-    <string name="settings_theme">外观</string>
     <string name="theme_system">跟随系统</string>
-    <string name="theme_light">浅色</string>
-    <string name="theme_dark">深色</string>
     <string name="settings_disable_all">一键停用全部无障碍服务</string>
     <string name="settings_disable_all_confirm">确定停用全部无障碍服务？该操作会立即生效。</string>
     <string name="settings_about">关于</string>
@@ -132,11 +129,6 @@
     <string name="exp_doze_mode_desc">熄屏后暂停应用保活巡检、自监控降频至15分钟，亮屏自动恢复，显著降低待机耗电</string>
     <string name="exp_hide_recents">从最近应用列表隐藏</string>
     <string name="exp_hide_recents_desc">开启后本应用不出现在最近任务列表中，防止用户误划走后台导致无障碍服务被杀</string>
-    <string name="exp_theme">外观主题</string>
-    <string name="exp_theme_desc">选择白天、黑夜或跟随系统，状态栏颜色同步适配</string>
-    <string name="exp_theme_light">白天</string>
-    <string name="exp_theme_dark">黑夜</string>
-    <string name="exp_theme_system">跟随系统</string>
 
     <!-- Misc -->
     <string name="about_version">版本 %1$s</string>
@@ -438,4 +430,9 @@
     <string name="home_optimize_btn">立即优化</string>
     <string name="home_optimize_success">优化完成，共调整 %1$d 项</string>
     <string name="home_optimize_already">已是最佳配置，无需优化</string>
+    <string name="channel_detecting">检测中…</string>
+    <string name="home_hero_label">ACCESSIBILITY MANAGER PRO</string>
+    <string name="home_hero_title">无障碍管理器</string>
+    <string name="home_hero_sub">低耗电自监控 · 服务保活 · 通知调控 · 明暗跟随系统</string>
+    <string name="home_hero_chip_system">跟随系统明暗</string>
 </resources>

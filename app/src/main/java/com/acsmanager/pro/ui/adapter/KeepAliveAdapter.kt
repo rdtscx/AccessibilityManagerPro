@@ -80,16 +80,22 @@ class KeepAliveAdapter(
                 binding.tvState.text = ctx.getString(R.string.keepalive_status_kept)
                 binding.tvState.setTextColor(ContextCompat.getColor(ctx, R.color.status_ok))
                 // 绿色圆点呼吸动画（精细动作反馈，色系不变）
+                // 7.0.4 修复：滚动复用时旧的 ObjectAnimator 从未取消，会在同一视图上不断叠加；
+                // 另改为 ValueAnimator 的常量（原来误用了 View Animation 的常量族）。
+                (binding.dotKept.tag as? android.animation.Animator)?.cancel()
                 binding.dotKept.animate().cancel()
                 binding.dotKept.alpha = 1f
                 val pulse = android.animation.ObjectAnimator.ofFloat(
                     binding.dotKept, "alpha", 1f, 0.35f
                 )
                 pulse.duration = 900L
-                pulse.repeatCount = android.view.animation.Animation.INFINITE
-                pulse.repeatMode = android.view.animation.Animation.REVERSE
+                pulse.repeatCount = android.animation.ValueAnimator.INFINITE
+                pulse.repeatMode = android.animation.ValueAnimator.REVERSE
+                binding.dotKept.tag = pulse
                 pulse.start()
             } else {
+                (binding.dotKept.tag as? android.animation.Animator)?.cancel()
+                binding.dotKept.tag = null
                 binding.dotKept.animate().cancel()
                 binding.dotKept.alpha = 1f
                 val fg = KeepAliveEngine.lastForeground()
