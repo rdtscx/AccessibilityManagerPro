@@ -11,9 +11,12 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="12dp">
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="4dp"
+        android:paddingBottom="10dp">
 
         <ImageView
             android:id="@+id/iv_icon"
@@ -24,10 +27,10 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical"
             android:layout_marginStart="12dp"
-            android:layout_marginEnd="8dp">
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
             <TextView
                 android:id="@+id/tv_label"
@@ -38,14 +41,13 @@
                 android:textAppearance="?attr/textAppearanceBodyLarge"
                 android:textStyle="bold" />
 
-            <!-- 服务描述（图2 风格：应用卡片下显示功能说明，最多 2 行） -->
             <TextView
                 android:id="@+id/tv_desc"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
-                android:maxLines="2"
+                android:maxLines="1"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -57,36 +59,27 @@
                 android:ellipsize="middle"
                 android:singleLine="true"
                 android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="?attr/colorOutline" />
+                android:textColor="@color/dim" />
 
             <TextView
                 android:id="@+id/tv_lock_hint"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="3dp"
                 android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="?attr/colorPrimary" />
+                android:textColor="@color/status_muted" />
         </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
+        <!-- 唯一的操作入口：点亮即保护，熄灭即取消保护 -->
+        <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/btn_lock"
-            style="@style/Widget.App.Button.Icon"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/accperm_lock"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            app:icon="@drawable/ic_lock_outline"
-            app:iconGravity="textStart"
-            app:iconPadding="0dp"
-            app:iconSize="20dp"
-            app:iconTint="?attr/colorOnSecondaryContainer" />
-
-        <com.google.android.material.switchmaterial.SwitchMaterial
-            android:id="@+id/switch_enabled"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:contentDescription="@string/accperm_switch" />
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            app:srcCompat="@drawable/ic_lock_outline"
+            app:tint="@color/status_muted" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

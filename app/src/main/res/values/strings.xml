@@ -343,46 +343,24 @@
     <string name="home_entries">快捷入口</string>
 
     <!-- 无障碍权限总控 -->
-    <string name="accperm_entry_title">无障碍权限（应用开关 · 锁定）</string>
+    <string name="accperm_entry_title">无障碍权限（小锁保护）</string>
     <string name="accperm_title">无障碍权限</string>
-    <string name="accperm_desc">列出全机已安装的无障碍服务（用户/系统）。开关直接启用或停用；点亮锁定后，该服务被关闭会自动无感拉起。</string>
+    <string name="accperm_desc">只需点亮右侧小锁即可开启保护：该应用的无障碍服务被关闭后会自动无感拉起；再次点击熄灭小锁即取消保护。</string>
     <string name="accperm_count">共 %1$d 个无障碍服务</string>
-    <string name="accperm_banner_none">未授权通道：开关需在系统设置中手动完成；锁定后服务被关闭时，应用会引导开启。</string>
-    <string name="accperm_banner_app">通道：%1$s（可直写开关；锁定后自动拉起生效）</string>
-    <string name="accperm_banner_shell">通道：%1$s（可直写开关；锁定后服务被关闭将自动无感拉起）</string>
+    <string name="accperm_banner_none">未授权通道：点亮小锁后仍会持续检测，但服务被关闭时只能引导你到系统设置手动开启。</string>
+    <string name="accperm_banner_app">通道：%1$s（点亮小锁后，服务被关闭会自动无感拉起）</string>
+    <string name="accperm_banner_shell">通道：%1$s（点亮小锁后，服务被关闭会自动无感拉起）</string>
     <string name="accperm_self_tag">本应用</string>
     <string name="accperm_system_tag">系统</string>
     <string name="accperm_user_tag">用户</string>
-    <string name="accperm_locked_hint">已锁定 · 关闭自动拉起</string>
-    <string name="accperm_lock_hint">点按锁定</string>
-    <string name="accperm_lock">锁定</string>
-    <string name="accperm_switch">启用开关</string>
+    <string name="accperm_locked_hint">已保护 · 关闭后自动拉起</string>
+    <string name="accperm_lock_hint">点按小锁开启保护</string>
+    <string name="accperm_lock">开启保护</string>
     <string name="accperm_enter">进入</string>
     <string name="accperm_pkg_tag">%1$s · %2$s</string>
-    <string name="accperm_toggle_ok">已修改：%1$s</string>
-    <string name="accperm_toggle_fail">修改失败：%1$s（需授权通道，将打开系统设置）</string>
-    <string name="accperm_locked">已锁定：关闭后自动无感拉起</string>
-    <string name="accperm_unlocked">已解锁</string>
+    <string name="accperm_locked">已保护 %1$s：服务被关闭会自动拉起</string>
+    <string name="accperm_unlocked">已取消保护 %1$s</string>
     <string name="accperm_no_desc">该服务没有描述</string>
-    <string name="accperm_sheet_subtitle">%1$s · 服务 %2$s</string>
-    <string name="accperm_opt_lock">锁定保活（被关闭后自动无感拉起）</string>
-    <string name="accperm_opt_boot">开机启动保活（开机后自动恢复此服务）</string>
-    <string name="accperm_opt_toast">显示 Toast 保活提示（全局）</string>
-    <string name="accperm_opt_delay">保活延迟（全局）</string>
-    <string name="accperm_opt_user_only">只显示用户应用（本页）</string>
-    <string name="accperm_opt_hide_card">隐藏后台卡片</string>
-    <string name="accperm_opt_hide_card_note">需系统级能力，当前版本暂不可用</string>
-    <string name="accperm_opt_text">自定义通知文字（全局）</string>
-    <string name="accperm_delay_title">保活拉起延迟</string>
-    <string name="accperm_delay_desc">自监控检测到服务被关闭后，延迟多久自动恢复（默认 1.0 秒）。</string>
-    <string name="accperm_delay_saved">延迟已保存</string>
-    <string name="accperm_boot_on">已加入开机启动保活：%1$s</string>
-    <string name="accperm_boot_off">已移出开机启动保活：%1$s</string>
-    <string name="accperm_toast_on">已开启保活 Toast 提示</string>
-    <string name="accperm_toast_off">已关闭保活 Toast 提示</string>
-    <string name="accperm_text_hint">输入自定义保活提示文字（留空使用默认）</string>
-    <string name="accperm_text_saved">提示文字已保存</string>
-    <string name="accperm_text_empty">默认文案</string>
     <string name="keepalive_toast_default">已为你拉起 %1$s</string>
 
     <!-- 权限管理器（类似权限狗） -->
@@ -435,4 +413,6 @@
     <string name="home_hero_title">无障碍管理器</string>
     <string name="home_hero_sub">低耗电自监控 · 服务保活 · 通知调控 · 明暗跟随系统</string>
     <string name="home_hero_chip_system">跟随系统明暗</string>
+    <string name="accperm_unlock">取消保护</string>
+    <string name="accperm_restore_fail">已点亮保护，但当前没有写入通道，服务被关闭时需要到系统设置手动开启</string>
 </resources>

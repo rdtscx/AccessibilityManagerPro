@@ -304,46 +304,24 @@
     <string name="home_entries">Quick access</string>
 
     <!-- Accessibility permission control -->
-    <string name="accperm_entry_title">Accessibility perms (switch · lock)</string>
+    <string name="accperm_entry_title">Accessibility perms (lock)</string>
     <string name="accperm_title">Accessibility perms</string>
-    <string name="accperm_desc">All installed accessibility services (user/system). Toggle to enable or disable; lock one and it will be silently restored when turned off.</string>
+    <string name="accperm_desc">Tap the lock on the right to protect: if the service is turned off it will be restored silently. Tap again to remove protection.</string>
     <string name="accperm_count">%1$d accessibility services</string>
-    <string name="accperm_banner_none">No privilege channel: use system settings for toggles; locked services get a guided re-enable prompt.</string>
-    <string name="accperm_banner_app">Channel: %1$s (can write toggles; lock-restore works)</string>
-    <string name="accperm_banner_shell">Channel: %1$s (can write toggles; locked services auto-restore silently)</string>
+    <string name="accperm_banner_none">No privilege channel: protection still watches, but a disabled service can only be re-enabled via system settings.</string>
+    <string name="accperm_banner_app">Channel: %1$s (protected services are restored silently)</string>
+    <string name="accperm_banner_shell">Channel: %1$s (protected services are restored silently)</string>
     <string name="accperm_self_tag">This app</string>
     <string name="accperm_system_tag">System</string>
     <string name="accperm_user_tag">User</string>
-    <string name="accperm_locked_hint">Locked · auto-restore on disable</string>
-    <string name="accperm_lock_hint">Tap to lock</string>
-    <string name="accperm_lock">Lock</string>
-    <string name="accperm_switch">Enable switch</string>
+    <string name="accperm_locked_hint">Protected · auto-restore on disable</string>
+    <string name="accperm_lock_hint">Tap the lock to protect</string>
+    <string name="accperm_lock">Protect</string>
     <string name="accperm_enter">Open</string>
     <string name="accperm_pkg_tag">%1$s · %2$s</string>
-    <string name="accperm_toggle_ok">Updated: %1$s</string>
-    <string name="accperm_toggle_fail">Failed: %1$s (needs privilege; opening system settings)</string>
-    <string name="accperm_locked">Locked: silent auto-restore on disable</string>
-    <string name="accperm_unlocked">Unlocked</string>
+    <string name="accperm_locked">Protected %1$s: restores automatically when disabled</string>
+    <string name="accperm_unlocked">Protection removed: %1$s</string>
     <string name="accperm_no_desc">This service has no description</string>
-    <string name="accperm_sheet_subtitle">%1$s · service %2$s</string>
-    <string name="accperm_opt_lock">Lock keep-alive (auto-restore when disabled)</string>
-    <string name="accperm_opt_boot">Boot keep-alive (restore after reboot)</string>
-    <string name="accperm_opt_toast">Show Toast on relaunch (global)</string>
-    <string name="accperm_opt_delay">1-second delay keep-alive (global)</string>
-    <string name="accperm_opt_user_only">User apps only (this page)</string>
-    <string name="accperm_opt_hide_card">Hide recents card</string>
-    <string name="accperm_opt_hide_card_note">Needs system-level capability; unavailable in this version</string>
-    <string name="accperm_opt_text">Custom notification text (global)</string>
-    <string name="accperm_delay_title">Keep-alive relaunch delay</string>
-    <string name="accperm_delay_desc">Delay before silently restoring a service detected as disabled (default 1.0s).</string>
-    <string name="accperm_delay_saved">Delay saved</string>
-    <string name="accperm_boot_on">Added to boot keep-alive: %1$s</string>
-    <string name="accperm_boot_off">Removed from boot keep-alive: %1$s</string>
-    <string name="accperm_toast_on">Keep-alive Toast enabled</string>
-    <string name="accperm_toast_off">Keep-alive Toast disabled</string>
-    <string name="accperm_text_hint">Custom keep-alive toast text (empty = default)</string>
-    <string name="accperm_text_saved">Toast text saved</string>
-    <string name="accperm_text_empty">Default text</string>
     <string name="keepalive_toast_default">%1$s has been relaunched</string>
 
     <!-- Permission manager (like PermissionDog) -->
@@ -369,4 +347,6 @@
     <string name="home_hero_title">Accessibility Manager</string>
     <string name="home_hero_sub">Low-power self-monitoring · Keep-alive · Notification control · Follows system theme</string>
     <string name="home_hero_chip_system">Follows system theme</string>
+    <string name="accperm_unlock">Remove protection</string>
+    <string name="accperm_restore_fail">Protected, but no write channel: a disabled service must be enabled manually in system settings</string>
 </resources>
