@@ -1374,10 +1374,10 @@ details[open] .dlx-arrow{transform:rotate(135deg)}
 <div class="dlx" id="download">
   <div class="dlx-head"><h2>下载</h2><span class="dlx-count">1 个版本 · 1 个文件</span></div>
   <p class="dlx-note">下面的安装包全部托管在本仓库 Releases：按版本排列，最新版本默认展开。</p>
-  <div class="dlx-list"><div class="dlx-item" style="--i:0"><div class="dlx-sum"><span class="dlx-left"><span class="dlx-ver">v7.0.5</span><span class="dlx-badge">最新</span><span class="dlx-date" title="本站收录该版本的时间">收录 2026-12-06</span></span><span class="dlx-right">1 个文件 · 1.8 MB<span class="dlx-arrow"></span></span></div><div class="dlx-files"><a class="dlx-f" href="https://github.com/rdtscx/AccessibilityManagerPro/releases/download/v7.0.5/AccessibilityManagerPro-v7.0.5.apk" download title="AccessibilityManagerPro-v7.0.5.apk"><b>AccessibilityManagerPro-v7.0.5.apk</b><span>1.8 MB</span></a></div><div class="dlx-notes">7.0.5 —— 无障碍权限页改为「一把小锁」
-· *核心变化
-· 「无障碍权限」二级页每行只保留右侧一个小锁：点亮 = 开启完整保护，再点熄灭 = 取消保护。
-· 点亮后，该应用的无障碍服务被系统或用户关掉会被自监控自动无感拉起；若点亮时服务本就是关闭状态，会立即拉起一次，无需等巡检周期。<span>完整更新记录见 <a href="https://github.com/rdtscx/AccessibilityManagerPro/releases/tag/v7.0.5">本仓库 Release</a></span></div></div></div>
+  <div class="dlx-list"><div class="dlx-item" style="--i:0"><div class="dlx-sum"><span class="dlx-left"><span class="dlx-ver">v7.0.6</span><span class="dlx-badge">最新</span><span class="dlx-date" title="本站收录该版本的时间">收录 2026-12-07</span></span><span class="dlx-right">1 个文件 · 1.8 MB<span class="dlx-arrow"></span></span></div><div class="dlx-files"><a class="dlx-f" href="https://github.com/rdtscx/AccessibilityManagerPro/releases/download/v7.0.6/AccessibilityManagerPro-v7.0.6.apk" download title="AccessibilityManagerPro-v7.0.6.apk"><b>AccessibilityManagerPro-v7.0.6.apk</b><span>1.8 MB</span></a></div><div class="dlx-notes">7.0.6 —— 修掉&quot;点了小锁却不拉起&quot;，清理 ADB 下无效的能力
+· *一、锁定保护偶发失效（重点修复）
+定位到四个真实原因，逐条改掉：
+1. 组件名写法不一致导致误判：部分 ROM 把无障碍服务写成 包名/.类名，而系统 API 始终返回 包名/完整类名。直接比较字符串会把&quot;其实开着&quot;的服务判成&quot;已关闭&quot;，于是反复写入、列表里出现长短两份重复项，写入后的回读校验还会误报失败。现在所有比较与写入统一按规范类名归一化，并自动去重。<span>完整更新记录见 <a href="https://github.com/rdtscx/AccessibilityManagerPro/releases/tag/v7.0.6">本仓库 Release</a></span></div></div></div>
   <p class="dlx-foot">仓库：<a href="https://github.com/rdtscx/AccessibilityManagerPro">rdtscx/AccessibilityManagerPro</a></p>
 </div>
 <!-- DLX:END -->
