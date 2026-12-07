@@ -2,12 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 音量键长按监听：protectionLevel = signature|privileged|development，
-         带 development 标记才允许经 pm grant 授予，必须先声明 -->
-    <uses-permission
-        android:name="android.permission.SET_VOLUME_KEY_LONG_PRESS_LISTENER"
-        tools:ignore="ProtectedPermissions" />
-
     <!-- 通过 adb shell pm grant 授予后，可直写无障碍开关；Shizuku/Root 通道无需此权限 -->
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
@@ -83,14 +77,6 @@
             android:name=".ui.AccessibilityPermActivity"
             android:exported="false" />
 
-        <!-- 权限管理器（类似权限狗）：系统级权限查看与修改 -->
-        <activity
-            android:name=".ui.PermissionManagerActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.PermissionDetailActivity"
-            android:exported="false" />
-
         <!-- 保活二级页：某应用的全部可启动组件，可单独勾选某一 Service/Activity 保活 -->
         <activity
             android:name=".ui.ServiceListActivity"
@@ -138,6 +124,12 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- 保护安全网（JobScheduler）：进程被杀也会按周期重启，补写保护名单 -->
+        <service
+            android:name=".selfguard.GuardJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- 保活看门狗：前台服务，周期巡检无障碍服务开关 -->
         <service

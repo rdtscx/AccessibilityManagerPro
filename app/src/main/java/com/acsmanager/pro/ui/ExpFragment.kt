@@ -22,7 +22,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * 实验页：性能/策略/通知实验开关 + 自检工具 + 关于信息。
@@ -103,20 +102,7 @@ class ExpFragment : Fragment() {
                 com.acsmanager.pro.ui.NotifHistoryActivity::class.java))
         }
 
-        binding.switchNotifOverride.setOnCheckedChangeListener { _, checked ->
-            Prefs.setNotifOverrideEnabled(requireContext(), checked)
-        }
 
-        binding.btnRootCheck.setOnClickListener {
-            scope.launch {
-                val root = withContext(Dispatchers.IO) { Privilege.hasRoot() }
-                Toast.makeText(
-                    requireContext(),
-                    if (root) R.string.exp_root_yes else R.string.exp_root_no,
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
 
         binding.btnRelaunchTest.setOnClickListener {
             val pkg = Prefs.keepAliveApps(requireContext()).firstOrNull()
@@ -150,7 +136,6 @@ class ExpFragment : Fragment() {
         binding.switchLowbattery.isChecked = Prefs.keepAlivePauseLowBattery(requireContext())
         binding.switchDoze.isChecked = Prefs.dozeModeEnabled(requireContext())
         binding.switchNotifHistory.isChecked = Prefs.notifHistoryEnabled(requireContext())
-        binding.switchNotifOverride.isChecked = Prefs.notifOverrideEnabled(requireContext())
         binding.switchHideRecents.isChecked = Prefs.hideFromRecents(requireContext())
         programmaticSwitch = false
 
@@ -184,8 +169,9 @@ class ExpFragment : Fragment() {
         val ctx = requireContext()
         val lines = mutableListOf<String>()
 
-        val selfAccess = AccessServiceRepo.enabledStrings(ctx)
-            .contains(android.content.ComponentName(ctx, SelfAccessService::class.java).flattenToString())
+        val selfAccess = AccessServiceRepo.isEnabled(
+            ctx, android.content.ComponentName(ctx, SelfAccessService::class.java).flattenToString()
+        )
         lines.add(getString(R.string.exp_self_access, yesNo(selfAccess)))
 
         val ch = Privilege.bestChannel(ctx)

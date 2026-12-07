@@ -96,7 +96,10 @@ class WatchdogService : Service() {
         // 自监控运行时本服务不启动，避免两个保活前台服务并存（减服务、省内存）。
         try {
             if (com.acsmanager.pro.selfguard.SelfGuardService.isRunning(this)) {
-                Log.i(TAG, "SelfGuardService running; watchdog merged, skip self")
+                Log.i(TAG, "SelfGuardService running; watchdog merged, schedule guard job")
+                // 7.0.6：看门狗与自监控合并后，把"兜底巡检"改为由安全网任务承担，
+                // 避免用户开了看门狗却什么都得不到（此前这里的开关实际是空转）。
+                com.acsmanager.pro.selfguard.GuardJobService.ensureScheduled(this)
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -151,8 +154,10 @@ class WatchdogService : Service() {
 
     private fun runCheck(protected: List<String>) {
         if (protected.isEmpty()) return
-        val current = AccessServiceRepo.enabledStrings(this).toSet()
-        val missing = protected.filter { it !in current }
+        // 7.0.6：归一化比较，避免 ROM 的 pkg/.Cls 写法被误判成"已关闭"
+        val current = AccessServiceRepo.enabledSet(this)
+        val missing = protected.map { AccessServiceRepo.canonical(it) }.distinct()
+            .filter { it !in current }
         if (missing.isEmpty()) return
 
         // 逐条记录丢失事件：pkg = 被关闭服务的包名，detail = 完整组件名

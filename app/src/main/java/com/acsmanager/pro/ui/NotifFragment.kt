@@ -146,7 +146,10 @@ class NotifFragment : Fragment() {
         // 精细调控提示：通道与系统版本
         val ch = Privilege.bestChannel(ctx)
         val api = android.os.Build.VERSION.SDK_INT
-        val hint = if (ch != Privilege.Channel.NONE && api >= 34) {
+        // 7.0.6：精细调控（降/升重要性）依赖 `cmd notification`，只有 Root/Shizuku 能执行。
+        // ADB 只授予 WRITE_SECURE_SETTINGS，不能跑 shell，故不能提示"可用"。
+        val shellReady = ch == Privilege.Channel.ROOT || ch == Privilege.Channel.SHIZUKU
+        val hint = if (shellReady && api >= 34) {
             getString(R.string.notif_hint_fine)
         } else if (ch == Privilege.Channel.NONE) {
             getString(R.string.notif_hint_no_priv)

@@ -120,7 +120,7 @@ class MainActivity : AppCompatActivity() {
                 val channel = Privilege.bestChannel(ctx)
                 if (channel == Privilege.Channel.NONE) return@withContext
                 val comp = ComponentName(ctx, SelfAccessService::class.java)
-                if (comp.flattenToString() in AccessServiceRepo.enabledStrings(ctx)) return@withContext
+                if (AccessServiceRepo.isEnabled(ctx, comp.flattenToString())) return@withContext
                 ServiceStateController.setEnabled(ctx, comp, true, log = false)
             }
         }

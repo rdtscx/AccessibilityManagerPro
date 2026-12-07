@@ -113,7 +113,7 @@
     <string name="guide_adb_desc">电脑连上后逐行执行下面的命令；有 Root / Shizuku 时也可以直接点“一键执行”。</string>
     <string name="guide_adb_cmd">复制命令</string>
     <string name="guide_adb_run">一键执行（Root / Shizuku）</string>
-    <string name="guide_adb_run_ok">三行命令已全部执行完成</string>
+    <string name="guide_adb_run_ok">全部命令已执行完成</string>
     <string name="guide_adb_run_fail">执行失败：%1$s</string>
     <string name="guide_adb_run_no_channel">未检测到 Root 或 Shizuku，请在电脑上执行</string>
     <string name="guide_adb_copy_done">已复制</string>

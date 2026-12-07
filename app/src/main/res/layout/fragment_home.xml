@@ -353,15 +353,6 @@
                     app:iconGravity="textStart"
                     android:text="@string/accperm_entry_title" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_perm_mgr_entry"
-                    style="@style/Widget.App.Button.Outlined"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    app:icon="@drawable/ic_key"
-                    app:iconGravity="textStart"
-                    android:text="@string/permmgr_entry_title" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

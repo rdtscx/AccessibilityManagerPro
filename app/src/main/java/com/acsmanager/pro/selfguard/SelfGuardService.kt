@@ -335,6 +335,9 @@ class SelfGuardService : Service() {
             }
             Log.i(TAG, "Screen state receiver registered")
         }
+        // 7.0.6：排期安全网任务——即使本服务之后被系统清掉，也能在 15 分钟内被重新拉起并补写名单
+        GuardJobService.ensureScheduled(this)
+
         // 启动后立即检测一次：覆盖开机、服务重启、应用从后台恢复等场景，
         // 确保锁定/开机保活的服务在任何情况下被关闭后都能被拉起。
         handler.post { onSecureChanged() }
@@ -385,7 +388,12 @@ class SelfGuardService : Service() {
      *  - 非自身服务使用更短的恢复延迟（300ms），自身服务保持用户可配延迟。
      */
     private fun onSecureChanged() {
-        val enabled = AccessServiceRepo.enabledStrings(this)
+        // 7.0.6：通知监听恢复原先放在所有提前 return 之后，只要没有无障碍服务丢失就永远
+        // 走不到这里（通知使用权被系统收回时无法自动恢复）。现提前到最前面，独立判断。
+        restoreNotificationListenerIfNeeded()
+
+        // 归一化后再比较：ROM 可能把组件写成 pkg/.Cls，直接字符串比会误判"已关闭"
+        val enabled = AccessServiceRepo.enabledSet(this)
         val toRestore = mutableListOf<String>()
 
         // 检查 accessibility_enabled 全局开关：若有受保护服务但全局开关被关闭，先修复全局开关
@@ -395,7 +403,7 @@ class SelfGuardService : Service() {
             addAll(Prefs.protectedServices(this@SelfGuardService))
             addAll(Prefs.bootAccessibilityServices(this@SelfGuardService))
         }
-        val hasProtectedEnabled = protectedAll.any { it in enabled }
+        val hasProtectedEnabled = protectedAll.any { AccessServiceRepo.canonical(it) in enabled }
         if (hasProtectedEnabled && !AccessServiceRepo.isAccessibilityEnabled(this)) {
             Log.w(TAG, "accessibility_enabled=0 but protected services present, fixing...")
             EventLog.record(this, EventLog.TYPE_WARN, packageName, "accessibility_enabled=0, auto-fixing")
@@ -431,14 +439,15 @@ class SelfGuardService : Service() {
             }
         }
 
-        val self = selfComponent(this).flattenToString()
+        val self = AccessServiceRepo.canonical(selfComponent(this).flattenToString())
         if (self !in enabled) toRestore.add(self)
         // 锁定 + 看门狗保护 + 开机启动保活 合并去重
         val protected = mutableSetOf<String>()
         protected.addAll(Prefs.lockedAccessibilityServices(this))
         protected.addAll(Prefs.protectedServices(this))
         protected.addAll(Prefs.bootAccessibilityServices(this))
-        for (flat in protected) {
+        for (raw in protected) {
+            val flat = AccessServiceRepo.canonical(raw)
             if (flat !in enabled && flat != self && flat !in toRestore) {
                 // 本应用自身正在操作的服务（冷却期内）不判定为丢失，避免误报
                 if (isSelfOperating(flat)) continue
@@ -482,11 +491,6 @@ class SelfGuardService : Service() {
             Prefs.selfGuardDelayMs(this).coerceIn(100L, 30_000L).coerceAtMost(500L)
         }
         handler.postDelayed({ attemptRestore(pending, attempt = 1) }, delay)
-
-        // 优化（V3）：通知监听服务也纳入自监控——
-        // 用户配置了通知级别（说明在用通知分级功能），但通知监听服务被系统/用户关闭时，
-        // 自动恢复通知监听权限，保证通知分级拦截功能不静默失效。
-        restoreNotificationListenerIfNeeded()
     }
 
     /**
@@ -509,24 +513,27 @@ class SelfGuardService : Service() {
         // 通知监听服务已开启 → 无需恢复
         if (com.acsmanager.pro.notif.NotifGateService.isEnabled(this)) return
 
-        // 无授权通道 → 无法静默恢复
-        val channel = Privilege.bestChannel(this)
-        if (channel == Privilege.Channel.NONE) return
-
-        Log.i(TAG, "notification listener disabled, restoring...")
-        EventLog.record(this, EventLog.TYPE_WARN, packageName, "notification listener off, auto-restoring")
+        Log.i(TAG, "notification listener disabled, checking channel...")
 
         scope.launch {
             val restored = withContext(Dispatchers.IO) {
                 try {
+                    // 通道探测可能 fork su，必须放 IO 线程（原实现放在主线程回调里）
+                    val channel = Privilege.bestChannel(this@SelfGuardService)
+                    if (channel == Privilege.Channel.NONE) return@withContext false
+                    EventLog.record(
+                        this@SelfGuardService, EventLog.TYPE_WARN, packageName,
+                        "notification listener off, auto-restoring"
+                    )
                     val notifComponent = "$packageName/com.acsmanager.pro.notif.NotifGateService"
                     // 1. 读取当前 enabled_notification_listeners，追加本组件
                     val current = android.provider.Settings.Secure.getString(
                         contentResolver, "enabled_notification_listeners"
                     ) ?: ""
                     val list = current.split(':').map { it.trim() }.filter { it.isNotEmpty() }.toMutableList()
-                    if (notifComponent in list) return@withContext true // 已在列表中，只是总开关关了
-                    list.add(notifComponent)
+                    // 组件已在列表里也不能提前返回：总开关可能还是关的，下面还要补 notification_access_enabled；
+                    // 但也不能重复 append，否则列表会出现两条相同组件
+                    if (notifComponent !in list) list.add(notifComponent)
                     val newVal = list.joinToString(":")
 
                     // 2. 写入 enabled_notification_listeners
@@ -592,15 +599,16 @@ class SelfGuardService : Service() {
         // 注意：不在此处从 restoringServices 移除服务——恢复是异步执行的，
         // 若提前移除，onSecureChanged 可能在恢复期间再次触发并重复加入 pending，
         // 导致重复恢复和重复事件记录。改为恢复完成（成功或最终失败）后再移除。
-        val enabled = AccessServiceRepo.enabledStrings(this)
-        val missing = comps.filter { it !in enabled }
+        val enabled = AccessServiceRepo.enabledSet(this)
+        val missing = comps.map { AccessServiceRepo.canonical(it) }.distinct()
+            .filter { it !in enabled }
         if (missing.isEmpty()) {
             // 服务已被其他流程恢复，从 restoringServices 移除
             for (c in comps) restoringServices.remove(c)
             return
         }
 
-        val selfComp = selfComponent(this).flattenToString()
+        val selfComp = AccessServiceRepo.canonical(selfComponent(this).flattenToString())
 
         scope.launch {
             // 通道探测可能执行 su 探测等耗时操作，放 IO 线程避免主线程 ANR
@@ -625,20 +633,15 @@ class SelfGuardService : Service() {
                 return@launch
             }
 
-            // 逐条恢复 + 回读验证，单个失败不影响其他
-            val successList = mutableListOf<String>()
-            val failList = mutableListOf<Pair<String, String>>()
-
-            for (flat in missing) {
-                val r = withContext(Dispatchers.IO) {
-                    ServiceStateController.restoreOne(this@SelfGuardService, flat)
-                }
-                if (r.ok) {
-                    successList.add(flat)
-                } else {
-                    failList.add(flat to r.message)
-                }
+            // 7.0.6：批量一次写入 + 复核。原先逐个服务"读-改-写"，后一次写入会用
+            // 写前读到的旧列表覆盖前一次的结果，同时丢失多个服务时只有最后一个能真正恢复。
+            val batch = withContext(Dispatchers.IO) {
+                ServiceStateController.restoreBatch(this@SelfGuardService, missing)
             }
+            val after = AccessServiceRepo.enabledSet(this@SelfGuardService)
+            val successList = missing.filter { it in after }.toMutableList()
+            val failList = missing.filter { it !in after }
+                .map { it to batch.message }
 
             // 逐条记录恢复结果事件
             for (flat in successList) {
@@ -685,12 +688,13 @@ class SelfGuardService : Service() {
             // 成功的服务从 restoringServices 移除
             for (c in successList) restoringServices.remove(c)
 
-            // 失败重试：最多 3 次，指数退避
+            // 失败重试：最多 3 次，指数退避（restoreBatch 内部已做过 3 轮复核，
+            // 这里是跨周期再补一次，覆盖系统长时间回滚的情况）
             if (failList.isNotEmpty() && attempt < 3) {
                 val retryDelay = when (attempt) {
-                    1 -> 500L
-                    2 -> 1000L
-                    else -> 2000L
+                    1 -> 1500L
+                    2 -> 3000L
+                    else -> 5000L
                 }
                 val retryComps = failList.map { it.first }
                 // 重试的服务保持在 restoringServices 中，防止重复触发

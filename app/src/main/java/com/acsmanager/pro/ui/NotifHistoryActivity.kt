@@ -16,6 +16,7 @@ import com.acsmanager.pro.R
 import com.acsmanager.pro.databinding.ActivityNotifHistoryBinding
 import com.acsmanager.pro.databinding.ItemNotifHistoryBinding
 import com.acsmanager.pro.keepalive.AppsRepository
+import com.acsmanager.pro.core.Privilege
 import com.acsmanager.pro.notif.NotifGateService
 import com.acsmanager.pro.util.Prefs
 import org.json.JSONArray
@@ -176,18 +177,36 @@ class NotifHistoryActivity : AppCompatActivity() {
         Toast.makeText(this, getString(R.string.notif_hidden_toast, label), Toast.LENGTH_SHORT).show()
     }
 
-    /** 调整级别：0~5 级 SeekBar，仅对该 pkg+channelId 生效。 */
+    /**
+     * 调整级别：0~5 级 SeekBar，仅对该 pkg+channelId 生效。
+     *
+     * 7.0.6：2/4/5 档靠 `cmd notification` 改系统重要性，只有 Root/Shizuku 能执行。
+     * 仅 ADB 授权时这三档写下去也不会有任何效果，因此直接从可选档位里剔除，
+     * 滑动时自动吸附到 0/1/3，避免出现"调了没反应"的假开关。
+     */
     private fun pickChannelLevel(pkg: String, channelId: String, label: String) {
-        val current = Prefs.notifChannelLevel(this, pkg, channelId).coerceAtLeast(3)
+        val shellReady = try {
+            val ch = Privilege.bestChannel(this)
+            ch == Privilege.Channel.ROOT || ch == Privilege.Channel.SHIZUKU
+        } catch (t: Throwable) {
+            false
+        }
+        val allowed = if (shellReady) intArrayOf(0, 1, 2, 3, 4, 5) else intArrayOf(0, 1, 3)
+        fun snap(p: Int): Int = allowed.minByOrNull { kotlin.math.abs(it - p) } ?: 3
+
+        var chosen = snap(Prefs.notifChannelLevel(this, pkg, channelId).coerceIn(0, 5))
         val container = layoutInflater.inflate(R.layout.dialog_level_picker, null)
         val seek = container.findViewById<SeekBar>(R.id.seek_level)
         val tv = container.findViewById<TextView>(R.id.tv_level_label)
         seek.max = 5
-        seek.progress = current
-        tv.text = getString(NotifGateService.levelLabelRes(current))
+        seek.progress = chosen
+        tv.text = getString(NotifGateService.levelLabelRes(chosen))
         seek.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                tv.text = getString(NotifGateService.levelLabelRes(p))
+                val s = snap(p)
+                chosen = s
+                tv.text = getString(NotifGateService.levelLabelRes(s))
+                if (fromUser && s != p) sb?.progress = s
             }
             override fun onStartTrackingTouch(sb: SeekBar?) = Unit
             override fun onStopTrackingTouch(sb: SeekBar?) = Unit
@@ -196,10 +215,11 @@ class NotifHistoryActivity : AppCompatActivity() {
             .setTitle(getString(R.string.notif_set_level_title, label))
             .setView(container)
             .setPositiveButton(R.string.ok) { _, _ ->
-                Prefs.setNotifChannelLevel(this, pkg, channelId, seek.progress)
-                NotifGateService.applyLevelNow(this, pkg, channelId, seek.progress)
+                Prefs.setNotifChannelLevel(this, pkg, channelId, chosen)
+                // 无 shell 通道时只有 0/1（拦截/静默）真正需要下发，其余为系统默认
+                NotifGateService.applyLevelNow(this, pkg, channelId, chosen)
                 Toast.makeText(this,
-                    getString(R.string.notif_level_saved, getString(NotifGateService.levelLabelRes(seek.progress))),
+                    getString(R.string.notif_level_saved, getString(NotifGateService.levelLabelRes(chosen))),
                     Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton(R.string.cancel, null)

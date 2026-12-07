@@ -113,7 +113,7 @@
     <string name="guide_adb_desc">Run the commands below one by one on a PC, or tap “Run now” when Root / Shizuku is available.</string>
     <string name="guide_adb_cmd">Copy command</string>
     <string name="guide_adb_run">Run now (Root / Shizuku)</string>
-    <string name="guide_adb_run_ok">All three commands finished</string>
+    <string name="guide_adb_run_ok">All commands finished</string>
     <string name="guide_adb_run_fail">Failed: %1$s</string>
     <string name="guide_adb_run_no_channel">No Root or Shizuku detected, run them on a PC</string>
     <string name="guide_adb_copy_done">Copied</string>

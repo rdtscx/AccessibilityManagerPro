@@ -36,6 +36,10 @@ object DevOptions {
     data class WriteResult(val ok: Boolean, val channel: Privilege.Channel, val message: String)
 
     // ---------- 功能映射表 ----------
+    // 7.0.6：移除三项在"仅 ADB 授权"下等于无效的开关——
+    //  · debug_layout（显示布局边界）只对 debuggable 应用生效，普通 App 无从体现；
+    //  · mock_location 的 secure 键值已被 AppOps 取代，写入后不会真的允许模拟位置；
+    //  · adb_enabled 关闭后本应用自身的 ADB 授权立即失效，等于自废全部能力。
 
     val OPTIONS: List<Option> = listOf(
         // 开发者选项总开关（部分机型必须先启用才能让其他修改长期生效）
@@ -56,16 +60,10 @@ object DevOptions {
         // 指针位置 / 布局边界
         Option("pointer_location", Table.SYSTEM, Type.BOOL,
             R.string.dev_pointer_loc, R.string.dev_pointer_loc_desc, defBool = false),
-        Option("debug_layout", Table.GLOBAL, Type.BOOL,
-            R.string.dev_debug_layout, R.string.dev_debug_layout_desc, defBool = false),
         // USB 调试 / 充电保持唤醒
-        Option("adb_enabled", Table.GLOBAL, Type.BOOL,
-            R.string.dev_adb_enabled, R.string.dev_adb_enabled_desc, defBool = true),
         Option("stay_on_while_plugged_in", Table.GLOBAL, Type.BOOL,
             R.string.dev_stay_on, R.string.dev_stay_on_desc, defBool = false),
         // 模拟位置 / 自动旋转
-        Option("mock_location", Table.SECURE, Type.BOOL,
-            R.string.dev_mock_loc, R.string.dev_mock_loc_desc, defBool = false),
         Option("accelerometer_rotation", Table.SYSTEM, Type.BOOL,
             R.string.dev_auto_rotate, R.string.dev_auto_rotate_desc, defBool = true),
         // 指针速度

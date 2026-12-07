@@ -20,6 +20,8 @@ class App : Application() {
         // 延迟 1s 执行，等进程初始化完成；检测内部含 Root 探测，成功后进程内永久缓存，成本极低。
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             try {
+                // 安全网任务与自监控开关无关，先排上（有保护名单时才会真正干活）
+                com.acsmanager.pro.selfguard.GuardJobService.ensureScheduled(this)
                 com.acsmanager.pro.selfguard.SelfGuardService.enableIfChannelReady(this)
             } catch (t: Throwable) {
                 Log.w(TAG, "auto enable self guard on app start failed", t)

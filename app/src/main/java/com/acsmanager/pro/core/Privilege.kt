@@ -56,8 +56,12 @@ object Privilege {
     @Volatile
     private var rootLastFailMs = 0L
 
-    /** Root 失败结果缓存时长：15 秒内不重复探测（应对 su 授权框被拒/短暂不可用）。 */
-    private const val ROOT_FAIL_CACHE_MS = 15_000L
+    /**
+     * Root 失败结果缓存时长（7.0.6：15 秒 → 120 秒）。
+     * 后台巡检、保活存活判定都会调用通道探测，15 秒一次会不停 fork su（每次最多等 8 秒），
+     * 既耗电又拖慢判定；失败后 2 分钟内复用结论，对实际功能没有影响。
+     */
+    private const val ROOT_FAIL_CACHE_MS = 120_000L
 
     private fun isMainThread(): Boolean =
         android.os.Looper.myLooper() == android.os.Looper.getMainLooper()

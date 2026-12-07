@@ -27,7 +27,6 @@ data class AccessServiceItem(
 
 /**
  * 读取设备真实的无障碍服务列表（已安装 + 已启用）。
- * 原理与原版一致：通过 AccessibilityManager 系统服务查询。
  */
 object AccessServiceRepo {
 
@@ -72,7 +71,7 @@ object AccessServiceRepo {
         }.sortedWith(compareByDescending<AccessServiceItem> { it.enabled }.thenBy { it.label.lowercase() })
     }
 
-    /** 当前 enabled_accessibility_services 中的组件串列表。 */
+    /** 当前 enabled_accessibility_services 中的组件串列表（原始写法，可能是短类名）。 */
     fun enabledStrings(context: Context): List<String> {
         val raw = Settings.Secure.getString(
             context.contentResolver,
@@ -80,6 +79,38 @@ object AccessServiceRepo {
         ) ?: return emptyList()
         return raw.split(':').map { it.trim() }.filter { it.isNotEmpty() }
     }
+
+    /**
+     * 组件串归一化（7.0.6）。
+     *
+     * 为什么要做：不同 ROM / 不同系统版本写入 enabled_accessibility_services 的写法并不统一。
+     * 例如 MIUI、部分 ColorOS 会写成 `com.foo/.MyService`（类名以点开头），
+     * 而 ComponentName.flattenToString() 永远产出 `com.foo/com.foo.MyService`。
+     * 直接字符串比较会把"其实已经开启"的服务判成"已关闭"，于是：
+     *  - 反复误判丢失 → 反复写入 → 列表里出现长短两份重复项；
+     *  - 写入后立即回读又因写法不同而"验证失败" → 判为恢复失败、重试、最终放弃。
+     * 这正好对应"有时候点了小锁却拉不起来"的现象，所以所有比较统一走本方法。
+     */
+    fun canonical(flat: String): String {
+        val slash = flat.indexOf('/')
+        if (slash <= 0 || slash == flat.length - 1) return flat.trim()
+        val pkg = flat.substring(0, slash).trim()
+        var cls = flat.substring(slash + 1).trim()
+        cls = when {
+            cls.startsWith(".") -> pkg + cls
+            !cls.contains('.') -> "$pkg.$cls"
+            else -> cls
+        }
+        return "$pkg/$cls"
+    }
+
+    /** 已启用集合（归一化后），用于包含判断。 */
+    fun enabledSet(context: Context): Set<String> =
+        enabledStrings(context).map { canonical(it) }.toSet()
+
+    /** 某个组件是否已启用（写法差异不影响判断）。 */
+    fun isEnabled(context: Context, flatten: String): Boolean =
+        canonical(flatten) in enabledSet(context)
 
     fun isAccessibilityEnabled(context: Context): Boolean =
         Settings.Secure.getInt(context.contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0) == 1

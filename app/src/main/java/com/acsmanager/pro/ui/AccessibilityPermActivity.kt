@@ -13,6 +13,7 @@ import com.acsmanager.pro.core.AccessibilitySettingsObserver
 import com.acsmanager.pro.core.Privilege
 import com.acsmanager.pro.core.ServiceStateController
 import com.acsmanager.pro.databinding.ActivityAccessPermBinding
+import com.acsmanager.pro.selfguard.GuardJobService
 import com.acsmanager.pro.selfguard.SelfGuardService
 import com.acsmanager.pro.ui.adapter.AccessPermAdapter
 import com.acsmanager.pro.util.Prefs
@@ -87,6 +88,7 @@ class AccessibilityPermActivity : AppCompatActivity() {
                 val ch = Privilege.bestChannel(ctx)
                 val list = loadServices(ctx)
                 val lk = Prefs.lockedAccessibilityServices(ctx)
+                    .map { AccessServiceRepo.canonical(it) }.toSet()
                 Triple(ch, list, lk)
             }
             val ch = data.first
@@ -128,9 +130,12 @@ class AccessibilityPermActivity : AppCompatActivity() {
      * 点亮时必须保证自监控服务在跑，否则"消失后自动拉起"不会发生。
      */
     private fun toggleLock(item: AccessServiceItem) {
-        val flat = item.flatten
-        val cur = Prefs.lockedAccessibilityServices(this).toMutableSet()
-        val boot = Prefs.bootAccessibilityServices(this).toMutableSet()
+        // 统一用规范写法，避免同一服务因 `pkg/.Cls` 与 `pkg/pkg.Cls` 两种写法在名单里重复
+        val flat = AccessServiceRepo.canonical(item.flatten)
+        val cur = Prefs.lockedAccessibilityServices(this)
+            .map { AccessServiceRepo.canonical(it) }.toMutableSet()
+        val boot = Prefs.bootAccessibilityServices(this)
+            .map { AccessServiceRepo.canonical(it) }.toMutableSet()
         val locked = flat !in cur
 
         if (locked) {
@@ -142,12 +147,24 @@ class AccessibilityPermActivity : AppCompatActivity() {
         }
         Prefs.setLockedAccessibilityServices(this, cur)
         Prefs.setBootAccessibilityServices(this, boot)
+        // 熄灭小锁 = 彻底取消保护：连"保护名单"里的同名项一并移除，
+        // 否则用户在设置页加过保护后，熄灭小锁仍会被拉起。
+        if (!locked) {
+            val keep = Prefs.protectedServices(this)
+                .filter { AccessServiceRepo.canonical(it) != flat }.toSet()
+            Prefs.setProtectedServices(this, keep)
+        }
 
         if (locked) {
             // 用户明确要求保护：清除"手动关闭过自监控"标记，并拉起自监控服务
             Prefs.setAutoSelfGuardDisabledByUser(this, false)
             if (!Prefs.isSelfGuardEnabled(this)) Prefs.setSelfGuardEnabled(this, true)
             SelfGuardService.start(this)
+            // 7.0.6：同时排上安全网——自监控万一被系统清掉，15 分钟内仍会被拉起并补写名单
+            GuardJobService.ensureScheduled(this)
+        } else if (GuardJobService.protectedTargets(this).isEmpty()) {
+            // 保护名单已空：撤掉周期任务，回到零常驻的开销
+            GuardJobService.cancel(this)
         }
 
         Toast.makeText(

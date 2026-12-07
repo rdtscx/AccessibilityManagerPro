@@ -100,14 +100,6 @@ class HomeFragment : Fragment() {
             }
         }
 
-        // 权限管理器（类似权限狗，系统级权限修改）
-        binding.btnPermMgrEntry.setOnClickListener {
-            try {
-                startActivity(Intent(requireContext(), PermissionManagerActivity::class.java))
-            } catch (t: Throwable) {
-                Toast.makeText(requireContext(), "打开失败", Toast.LENGTH_SHORT).show()
-            }
-        }
 
         binding.btnServicesEntry.setOnClickListener {
             (activity as? MainActivity)?.openFragment(ServicesFragment())
@@ -492,10 +484,8 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun selfAccessEnabled(ctx: Context): Boolean {
-        val comp = ComponentName(ctx, SelfAccessService::class.java).flattenToString()
-        return AccessServiceRepo.enabledStrings(ctx).contains(comp)
-    }
+    private fun selfAccessEnabled(ctx: Context): Boolean =
+        AccessServiceRepo.isEnabled(ctx, ComponentName(ctx, SelfAccessService::class.java).flattenToString())
 
     override fun onDestroyView() {
         super.onDestroyView()
