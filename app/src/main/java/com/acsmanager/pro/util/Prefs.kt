@@ -121,7 +121,7 @@ object Prefs {
                 setAutoSelfGuardDisabledByUser(ctx, o.optBoolean("user_disabled_auto_self_guard", false))
                 setKeepAliveApps(ctx, jsonToSet(o.optJSONObject("keepalive_apps")))
                 setKeepAliveIntervalMs(ctx, o.optLong("keepalive_interval", 30_000L))
-                setKeepAliveScreenOffOnly(ctx, o.optBoolean("keepalive_screenoff_only", true))
+                setKeepAliveScreenOffOnly(ctx, o.optBoolean("keepalive_screenoff_only", false))
                 setKeepAlivePauseLowBattery(ctx, o.optBoolean("keepalive_pause_low_battery", true))
                 setKeepAliveBatteryThreshold(ctx, o.optInt("keepalive_battery_threshold", 15))
                 setKeepAliveBlackScreen(ctx, o.optBoolean("keepalive_black_screen", true))
@@ -246,7 +246,7 @@ object Prefs {
 
     /** 实验开关：仅在屏幕关闭/用户闲置时后台无感拉起（默认开，不影响用户正在操作）。 */
     fun keepAliveScreenOffOnly(ctx: Context): Boolean =
-        get(ctx).getBoolean("keepalive_screenoff_only", true)
+        get(ctx).getBoolean("keepalive_screenoff_only", false)
 
     fun setKeepAliveScreenOffOnly(ctx: Context, v: Boolean) {
         get(ctx).edit().putBoolean("keepalive_screenoff_only", v).apply()
@@ -684,7 +684,7 @@ object Prefs {
 
     /** 熄屏后是否进入休眠模式（暂停保活巡检、降低自监控频率，亮屏恢复）。默认开。 */
     fun dozeModeEnabled(ctx: Context): Boolean =
-        get(ctx).getBoolean("doze_mode_enabled", true)
+        get(ctx).getBoolean("doze_mode_enabled", false)
 
     fun setDozeModeEnabled(ctx: Context, v: Boolean) {
         get(ctx).edit().putBoolean("doze_mode_enabled", v).apply()

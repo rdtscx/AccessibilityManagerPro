@@ -54,6 +54,8 @@ object KeepAliveEngine {
         var lastCheckMs = 0L
         var lastRelaunchMs = 0L
         var relaunchCount = 0
+        /** 连续拉起次数（回到前台即清零），用于指数退避，避免反复闪屏/耗电。 */
+        var consecutiveRelaunch = 0
     }
 
     /** targets 的 key：整包保活用包名；组件保活用 "pkg/cls"。 */
@@ -82,8 +84,24 @@ object KeepAliveEngine {
 
     @Volatile
     private var lastForegroundPkg: String? = null
+
+    /**
+     * 用户真正在用的应用（有启动入口、不是系统 UI / 输入法）。
+     * 拉起目标应用后要切回的就是它——直接用 lastForegroundPkg 会因为systemui/输入法窗口
+     * 覆盖而切不回去，这是"拉起后不会自动回退"的主因。
+     */
+    @Volatile
+    private var lastUserPkg: String? = null
+
     private var lastForegroundChangeMs = 0L
     private var lastBatteryPct = -1
+
+    /** 包名是否有启动入口（缓存，避免每个窗口事件都查 PackageManager）。 */
+    private val launchableCache = ConcurrentHashMap<String, Boolean>()
+
+    /** 正在执行"拉起 → 切回"，期间不再发起新的拉起，避免连锁闪屏。 */
+    @Volatile
+    private var busyRelaunch = false
 
     /**
      * 全局拉起冷却时间戳：上一次成功拉起任意保活应用的时间。
@@ -106,6 +124,7 @@ object KeepAliveEngine {
             // 如果正好是保活目标在前台，会漏跟踪——下次它被切走时无法触发检测。
             handler.postDelayed({ detectCurrentForeground(svc) }, 1_000L)
             handler.postDelayed(checkRunnable, 5_000L)
+            startScan(svc)
         }
     }
 
@@ -133,6 +152,7 @@ object KeepAliveEngine {
             }
             if (latestPkg != null) {
                 lastForegroundPkg = latestPkg
+                if (isLaunchable(ctx, latestPkg)) lastUserPkg = latestPkg
                 val now = SystemClock.elapsedRealtime()
                 targets[latestPkg]?.let {
                     it.lastForegroundMs = now
@@ -148,6 +168,8 @@ object KeepAliveEngine {
     fun onAccessibilityDisconnected() {
         service = null
         handler.removeCallbacks(checkRunnable)
+        stopScan()
+        busyRelaunch = false
         // 优化（V3）：服务断开时清理所有 pending 检查回调，避免重连后误触发
         for (r in pendingRunnables.values) handler.removeCallbacks(r)
         pendingRunnables.clear()
@@ -157,20 +179,124 @@ object KeepAliveEngine {
     /** 熄屏休眠：暂停保活巡检，降低耗电。 */
     fun pause() {
         handler.removeCallbacks(checkRunnable)
+        stopScan()
         Log.d(TAG, "doze: keepalive paused")
     }
 
     /** 亮屏恢复：恢复保活巡检。 */
     fun resume() {
-        if (service == null) return
+        val svc = service ?: return
         if (targets.isNotEmpty()) {
             handler.removeCallbacks(checkRunnable)
             handler.postDelayed(checkRunnable, 3_000L)
+            startScan(svc)
         }
         Log.d(TAG, "doze: keepalive resumed")
     }
 
-    /** 重新加载保活名单；纯被动模式下不启动定时巡检，只靠无障碍窗口事件触发。 */
+    // ---------- 自主巡检（不需要用户切应用也会检查） ----------
+
+    /**
+     * 定期检查被勾选的应用是否还在后台：不在就拉起一次并立刻切回用户正在用的软件。
+     * 间隔取 [Prefs.keepAliveIntervalMs]（10~300 秒），只在有保活目标且无障碍服务在跑时工作。
+     */
+    /** 巡检在后台线程跑：判定可能 fork shell（pidof）或查询用量事件，放主线程会卡顿/ANR。 */
+    private val scanExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "acs-keepalive-scan").apply { isDaemon = true }
+    }
+
+    private val scanRunnable = object : Runnable {
+        override fun run() {
+            val ctx = service
+            if (ctx == null || targets.isEmpty()) return
+            val interval = Prefs.keepAliveIntervalMs(ctx).coerceIn(10_000L, 300_000L)
+            scanExecutor.execute {
+                try {
+                    runScan(ctx)
+                } catch (t: Throwable) {
+                    Log.w(TAG, "scan failed", t)
+                }
+            }
+            handler.removeCallbacks(this)
+            handler.postDelayed(this, interval)
+        }
+    }
+
+    private fun startScan(ctx: Context) {
+        handler.removeCallbacks(scanRunnable)
+        if (targets.isEmpty()) return
+        handler.postDelayed(scanRunnable, 3_000L)
+    }
+
+    private fun stopScan() {
+        handler.removeCallbacks(scanRunnable)
+    }
+
+    /** 巡检一轮：只处理第一个掉线的目标，处理完立刻返回，避免连续拉起造成闪屏。 */
+    private fun runScan(ctx: Context) {
+        if (targets.isEmpty() || busyRelaunch) return
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val interactive = pm?.isInteractive ?: true
+        // 熄屏且用户关掉了"黑屏保活" → 不处理
+        if (!interactive && !Prefs.keepAliveBlackScreen(ctx)) return
+        if (Prefs.keepAlivePauseLowBattery(ctx) && isLowBattery(ctx)) return
+        // 用户只希望在熄屏时拉活（默认关闭）
+        if (Prefs.keepAliveScreenOffOnly(ctx) && interactive) return
+        // 没有任何判定通道时不要盲目拉起，否则会每轮都闪一次
+        if (!canDetectAlive(ctx)) return
+
+        for (t in targets.values) {
+            if (busyRelaunch) return
+            // 用户正在用这个应用，或它刚从后台被拉起，跳过
+            if (t.pkg == lastForegroundPkg || t.pkg == lastUserPkg) continue
+            val now = SystemClock.elapsedRealtime()
+            if (now - t.lastRelaunchMs < scanBackoff(t)) continue
+            if (processAlive(ctx, t.pkg)) {
+                t.lastWindowMs = now
+                continue
+            }
+            // 拉起要在主线程发起（Activity 启动 + 后续回调都排在主线程 handler）
+            handler.post { relaunch(ctx, t) }
+            return
+        }
+    }
+
+    /** 事件触发（刚被切走）时的拉起退避：用用户配置的冷却时间，指数增长。 */
+    private fun relaunchBackoff(ctx: Context, t: Target): Long =
+        backoff(Prefs.keepAliveCooldownMs(ctx).coerceAtLeast(3_000L), t)
+
+    /**
+     * 巡检触发的拉起退避：基础 5 分钟。
+     * 没有 Root/Shizuku 时无法精确判断"进程死没死"，只能靠"最近有没有活动"推断，
+     * 若按秒级频率拉起存活的背景应用，会每隔一会儿闪一次屏——所以巡检给一个较长的基础间隔，
+     * 既能持续把被系统清掉的应用拉回来，又不会打断用户。
+     */
+    private fun scanBackoff(t: Target): Long = backoff(300_000L, t)
+
+    private fun backoff(base: Long, t: Target): Long {
+        val shift = t.consecutiveRelaunch.coerceIn(0, 5)
+        return minOf(base shl shift, 900_000L)
+    }
+
+    /** 是否具备可靠的"死没死"判定通道；都没有时巡检不拉起，避免误判反复闪屏。 */
+    private fun canDetectAlive(ctx: Context): Boolean =
+        Build.VERSION.SDK_INT <= 30 ||
+            hasUsageAccessCached(ctx) ||
+            Privilege.shellChannel(ctx) != Privilege.Channel.NONE
+
+    /** 包名是否可启动（缓存）。系统 UI、输入法、悬浮窗没有启动入口 → 不算"用户应用"。 */
+    private fun isLaunchable(ctx: Context, pkg: String): Boolean {
+        launchableCache[pkg]?.let { return it }
+        val v = try {
+            ctx.packageManager.getLaunchIntentForPackage(pkg) != null
+        } catch (t: Throwable) {
+            false
+        }
+        launchableCache[pkg] = v
+        return v
+    }
+
+    /** 重新加载保活名单；名单变化后重启自主巡检。 */
     fun reloadTargets(ctx: Context) {
         val selectedPkgs = Prefs.keepAliveApps(ctx)
         val selectedComps = Prefs.keepAliveComponents(ctx)
@@ -200,6 +326,8 @@ object KeepAliveEngine {
         }
         // 纯被动：不启动定时巡检，只等无障碍窗口事件
         handler.removeCallbacks(checkRunnable)
+        // 7.0.6：名单变化后按新名单继续自主巡检
+        startScan(ctx)
 
         // V3.3：同步通知无障碍服务刷新目标包名过滤列表（省电优化）
         (service as? SelfAccessService)?.reloadTargetPkgs()
@@ -221,8 +349,18 @@ object KeepAliveEngine {
     private val pendingRunnables = java.util.concurrent.ConcurrentHashMap<String, Runnable>()
 
     fun onForeground(pkg: String, nowMs: Long) {
+        val ctx = service ?: return
+        val isTarget = targets.values.any { it.pkg == pkg }
+        val launchable = isLaunchable(ctx, pkg)
+        // 系统 UI、输入法、悬浮窗没有启动入口，不代表用户换了应用：直接忽略。
+        // 旧逻辑会把它们当成"新前台"，既污染"上一个软件"的记录（导致拉起后切不回去），
+        // 又每弹一次键盘就重置 10 秒切换约束，把保活窗口白白挡掉。
+        if (!isTarget && !launchable) return
+
         val prev = lastForegroundPkg
         lastForegroundPkg = pkg
+        if (launchable) lastUserPkg = pkg
+
         if (prev != null && prev != pkg) {
             lastForegroundChangeMs = nowMs
             // 上一个前台是保活目标 → 它被切走了，记录待确认
@@ -232,9 +370,12 @@ object KeepAliveEngine {
                 scheduleGoneCheck(prev, nowMs)
             }
         }
-        targets[pkg]?.let {
-            it.lastForegroundMs = nowMs
-            it.lastWindowMs = nowMs
+        for (t in targets.values) {
+            if (t.pkg != pkg) continue
+            t.lastForegroundMs = nowMs
+            t.lastWindowMs = nowMs
+            // 回到前台说明它活得很好，退出退避状态
+            t.consecutiveRelaunch = 0
         }
     }
 
@@ -257,23 +398,40 @@ object KeepAliveEngine {
     }
 
     /** 被动触发：确认被切走的目标进程是否死了，死了才拉起。 */
-    private fun confirmGone(gonePkg: String) {
+    private fun confirmGone(gonePkg: String, attempt: Int = 0) {
         val ctx = service ?: return
+        // 存活判定可能 fork shell，放后台线程，避免卡住主线程
+        scanExecutor.execute {
+            try {
+                confirmGoneBlocking(ctx, gonePkg, attempt)
+            } catch (t: Throwable) {
+                Log.w(TAG, "confirm gone failed", t)
+            }
+        }
+    }
+
+    private fun confirmGoneBlocking(ctx: Context, gonePkg: String, attempt: Int) {
+        if (busyRelaunch) return
         val target = targets.values.firstOrNull { it.pkg == gonePkg } ?: return
         val now = SystemClock.elapsedRealtime()
         // 正在前台，不打扰
-        if (target.pkg == lastForegroundPkg) return
+        if (target.pkg == lastForegroundPkg || target.pkg == lastUserPkg) return
+        // 策略暂不允许（用户刚切走不到 10 秒、低电量、熄屏）→ 3 秒后重试，最多 4 次。
+        // 旧逻辑在这里直接 return，用户切走后的这一轮检查就被永久丢弃，
+        // 表现为"勾了保活却一直不拉起"。
+        if (!policyAllows(ctx)) {
+            if (attempt < 4) handler.postDelayed({ confirmGone(gonePkg, attempt + 1) }, 3_000L)
+            return
+        }
         // 冷却期内不拉
-        if (now - target.lastRelaunchMs < Prefs.keepAliveCooldownMs(ctx)) return
+        if (now - target.lastRelaunchMs < relaunchBackoff(ctx, target)) return
         // 全局冷却：短时间内刚拉起过其他应用，跳过避免闪烁
         if (now - lastGlobalRelaunchMs < GLOBAL_RELAUNCH_COOLDOWN_MS) return
-        // 黑屏策略/低电量不允许
-        if (!policyAllows(ctx)) return
         // 这 8 秒内如果它又有窗口事件（自己弹回来），不拉
         if (now - target.lastWindowMs < 8_000L) return
         // 查一次进程是否还活着：活着就不拉，死了才拉
         if (processAlive(ctx, target.pkg)) return
-        relaunch(ctx, target)
+        handler.post { relaunch(ctx, target) }
     }
 
     /** 轻量进程存活检查：root pidof 优先，否则 runningAppProcesses；查不到视为死了。
@@ -301,7 +459,7 @@ object KeepAliveEngine {
                 val usm = ctx.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
                     ?: return false
                 val end = System.currentTimeMillis()
-                val begin = end - 2 * Prefs.keepAliveIntervalMs(ctx).coerceAtLeast(30_000L)
+                val begin = end - aliveWindowMs(ctx)
                 val events = usm.queryEvents(begin, end)
                 val e = UsageEvents.Event()
                 while (events.hasNextEvent()) {
@@ -423,6 +581,13 @@ object KeepAliveEngine {
         return true
     }
 
+    /**
+     * 判定"最近还活着"的时间窗：至少 90 秒，且不小于 3 个巡检间隔。
+     * 太短会把仍在后台存活的应用误判为已死、反复闪屏拉起，太长则掉线要等很久才处理。
+     */
+    private fun aliveWindowMs(ctx: Context): Long =
+        (3 * Prefs.keepAliveIntervalMs(ctx)).coerceAtLeast(90_000L)
+
     /** 使用情况访问权限检测（结果缓存 60s，避免高频 queryEvents 带来的系统开销）。 */
     private fun hasUsageAccessCached(ctx: Context): Boolean {
         val now = SystemClock.elapsedRealtime()
@@ -481,9 +646,19 @@ object KeepAliveEngine {
      * 统一用无障碍服务 Context 拉起（三授权渠道下都走无障碍能力，最稳）。
      * @return true 如果 startActivity 没抛异常
      */
-    private fun startActivityViaAccessibility(ctx: Context, intent: Intent): Boolean {
+    private fun startActivityViaAccessibility(
+        ctx: Context,
+        intent: Intent,
+        resetTask: Boolean = true
+    ): Boolean {
         return try {
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            intent.addFlags(
+                if (resetTask) {
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+                } else {
+                    Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+            )
             val svc = service
             if (svc != null) svc.startActivity(intent) else ctx.startActivity(intent)
             true
@@ -494,22 +669,28 @@ object KeepAliveEngine {
     }
 
     private fun relaunch(ctx: Context, target: Target) {
-        // 记录"用户上一个软件"：拉起前的前台应用（返回 prev 用）
-        val prevForeground = lastForegroundPkg
+        if (busyRelaunch) return
+        // 记录"用户正在用的软件"（拉起前的前台），拉起后切回它用。
+        // 优先 lastUserPkg：lastForegroundPkg 可能被系统 UI/输入法窗口污染。
+        val prevForeground = (lastUserPkg ?: lastForegroundPkg)?.takeIf { it != target.pkg }
+        busyRelaunch = true
         try {
             // 三授权渠道下全部用无障碍能力拉起（不再走 root/shizuku shell）
             val pkgIntent = AppsRepository.launchIntent(ctx, target.pkg)
             if (pkgIntent == null) {
+                busyRelaunch = false
                 EventLog.record(ctx, EventLog.TYPE_WARN, target.pkg, "relaunch: no launch intent")
                 return
             }
             val ok = startActivityViaAccessibility(ctx, pkgIntent)
             if (!ok) {
+                busyRelaunch = false
                 EventLog.record(ctx, EventLog.TYPE_WARN, target.pkg, "relaunch: startActivity threw")
                 return
             }
             target.lastRelaunchMs = SystemClock.elapsedRealtime()
             target.relaunchCount++
+            target.consecutiveRelaunch++
             // 更新全局拉起时间戳（用于多应用同时被杀时的冷却控制）
             lastGlobalRelaunchMs = SystemClock.elapsedRealtime()
             Prefs.bumpRelaunch(ctx)
@@ -539,6 +720,7 @@ object KeepAliveEngine {
                 verifyLaunch(ctx, target, prevForeground, retried = false)
             }, 1_000L)
         } catch (t: Throwable) {
+            busyRelaunch = false
             Log.w(TAG, "relaunch ${target.pkg} failed", t)
             EventLog.record(ctx, EventLog.TYPE_WARN, target.pkg, "relaunch failed: ${t.message}")
         }
@@ -549,8 +731,9 @@ object KeepAliveEngine {
      * 没起来 → 1s 后重试 1 次；再失败 → 计入监控二级页面（EventLog TYPE_WARN）。
      */
     private fun verifyLaunch(ctx: Context, target: Target, prevForeground: String?, retried: Boolean) {
-        if (lastForegroundPkg == target.pkg) {
-            // 启动成功 → 延迟用户配置时间后切回上一个应用
+        // 目标已到前台（lastForegroundPkg 或 lastUserPkg 命中都算成功）
+        if (lastForegroundPkg == target.pkg || lastUserPkg == target.pkg) {
+            // 启动成功 → 延迟用户配置时间后切回用户原来的应用
             handler.postDelayed({
                 handleReturn(ctx, target.pkg, prevForeground)
             }, Prefs.keepAliveReturnDelayMs(ctx))
@@ -560,7 +743,11 @@ object KeepAliveEngine {
             // 第一次没起来，重试 1 次
             Log.w(TAG, "launch verify failed for ${target.pkg}, retrying")
             handler.postDelayed({
-                val intent = AppsRepository.launchIntent(ctx, target.pkg) ?: return@postDelayed
+                val intent = AppsRepository.launchIntent(ctx, target.pkg)
+                if (intent == null) {
+                    busyRelaunch = false
+                    return@postDelayed
+                }
                 startActivityViaAccessibility(ctx, intent)
                 handler.postDelayed({
                     verifyLaunch(ctx, target, prevForeground, retried = true)
@@ -568,6 +755,7 @@ object KeepAliveEngine {
             }, 1_000L)
         } else {
             // 重试后仍失败，计入监控二级页面
+            busyRelaunch = false
             EventLog.record(ctx, EventLog.TYPE_WARN, target.pkg,
                 "launch verify failed after retry (not brought to foreground)")
         }
@@ -578,15 +766,66 @@ object KeepAliveEngine {
      * 返回后 1s 判定是否切成功，没切成功重试 1 次，再失败计入监控。
      */
     private fun handleReturn(ctx: Context, relaunchedPkg: String, prevForeground: String?) {
-        // 只保留"返回上一个应用"：没有上一个前台或上一个就是自己/本应用，不切
-        if (prevForeground == null || prevForeground == relaunchedPkg) return
-        if (prevForeground == ctx.packageName) return
-        doReturnTo(ctx, prevForeground, retried = false)
+        val mode = Prefs.keepAliveReturnMode(ctx)
+        // stay：用户明确希望停留在被拉起的目标应用
+        if (mode == "stay") {
+            busyRelaunch = false
+            return
+        }
+        // home：回到桌面
+        if (mode == "home") {
+            goHome(ctx)
+            return
+        }
+        // 默认 prev：切回用户刚才正在用的应用
+        val backTo = prevForeground
+            ?: lastUserPkg
+            ?: lastForegroundPkg
+        if (backTo == null || backTo == relaunchedPkg) {
+            // 实在不知道用户原来在哪 → 回桌面，至少不把人留在被拉起的目标应用里
+            goHome(ctx)
+            return
+        }
+        // prev 或本应用都直接切过去（用户原本在本应用里也算有效目标）
+        doReturnTo(ctx, backTo, retried = false)
+    }
+
+    /** 用无障碍全局动作回桌面（不依赖任何额外权限）。 */
+    private fun goHome(ctx: Context) {
+        val ok = try {
+            service?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME) == true
+        } catch (t: Throwable) {
+            false
+        }
+        if (!ok) {
+            try {
+                startActivityViaAccessibility(
+                    ctx,
+                    Intent(Intent.ACTION_MAIN)
+                        .addCategory(Intent.CATEGORY_HOME)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } catch (t: Throwable) {
+                Log.w(TAG, "go home failed", t)
+            }
+        }
+        busyRelaunch = false
     }
 
     private fun doReturnTo(ctx: Context, prevPkg: String, retried: Boolean) {
-        val intent = AppsRepository.launchIntent(ctx, prevPkg) ?: return
-        val ok = startActivityViaAccessibility(ctx, intent)
+        val intent = AppsRepository.launchIntent(ctx, prevPkg)
+        if (intent == null) {
+            // 取不到启动入口（被卸载/被禁用）→ 回桌面，避免停在目标应用
+            if (!retried) {
+                goHome(ctx)
+            } else {
+                busyRelaunch = false
+            }
+            return
+        }
+        // 关键：把该应用的任务带回前台；不清栈（resetTask=false），
+        // 避免用户原本停在二级页面、切回来却回到首页。
+        val ok = startActivityViaAccessibility(ctx, intent, resetTask = false)
         if (!ok && !retried) {
             // 启动失败，1s 后重试
             handler.postDelayed({ doReturnTo(ctx, prevPkg, retried = true) }, 1_000L)
@@ -595,16 +834,20 @@ object KeepAliveEngine {
         if (ok) {
             // 返回判定：1s 后检查是否真的切回了上一个应用
             handler.postDelayed({
-                if (lastForegroundPkg == prevPkg) {
+                if (lastForegroundPkg == prevPkg || lastUserPkg == prevPkg) {
                     Log.i(TAG, "return verified: now on $prevPkg")
+                    busyRelaunch = false
                 } else if (!retried) {
                     Log.w(TAG, "return verify failed, retrying")
                     doReturnTo(ctx, prevPkg, retried = true)
                 } else {
+                    busyRelaunch = false
                     EventLog.record(ctx, EventLog.TYPE_WARN, prevPkg,
                         "return-to-prev failed after retry (not switched back)")
                 }
             }, 1_000L)
+        } else {
+            busyRelaunch = false
         }
     }
 

@@ -94,8 +94,6 @@ class KeepAliveFragment : Fragment() {
             ).show()
         }
 
-        // 拉起后返回方案（用户可自选：切回上一应用 / 停留 / 回桌面）
-        binding.rowReturnMode.setOnClickListener { pickReturnMode() }
         // 拉起后返回延迟（用户可自定义 50~2000ms）
         binding.rowReturnDelay.setOnClickListener { pickReturnDelay() }
 
@@ -129,15 +127,6 @@ class KeepAliveFragment : Fragment() {
             R.string.keepalive_delay_value_format,
             Prefs.keepAliveReturnDelayMs(requireContext()).toInt()
         )
-    }
-
-    /** 返回方案已简化为唯一：切回上一个应用（stay/home 已下线）。 */
-    private fun pickReturnMode() {
-        // 只保留"返回上一个应用"，不再弹选择
-    }
-
-    private fun refreshReturnValue() {
-        binding.tvReturnValue.text = getString(R.string.keepalive_return_prev_short)
     }
 
     private fun loadApps() {
@@ -186,7 +175,6 @@ class KeepAliveFragment : Fragment() {
         binding.switchBlackScreen.setOnCheckedChangeListener { _, checked ->
             Prefs.setKeepAliveBlackScreen(ctx, checked)
         }
-        refreshReturnValue()
         refreshDelayValue()
     }
 

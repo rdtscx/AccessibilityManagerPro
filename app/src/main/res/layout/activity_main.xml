@@ -25,12 +25,12 @@
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_nav"
         android:layout_width="match_parent"
-        android:layout_height="58dp"
+        android:layout_height="54dp"
         android:background="@drawable/bg_nav"
         android:elevation="0dp"
         app:itemIconTint="@color/nav_item_color"
         app:itemRippleColor="@color/accent_soft"
         app:itemTextColor="@color/nav_item_color"
-        app:labelVisibilityMode="labeled"
+        app:labelVisibilityMode="unlabeled"
         app:menu="@menu/bottom_nav" />
 </LinearLayout>
