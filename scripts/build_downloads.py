@@ -134,9 +134,8 @@ def notes_html(body, repo, tag):
     text = '\n'.join(lines)
     if len(text) > 420:
         text = text[:420] + '…'
-    full = repo if '/' in repo else 'rdtscx/' + repo
-    return '<div class="dlx-notes">%s<span>完整更新记录见 <a href="https://github.com/%s/releases/tag/%s">本仓库 Release</a></span></div>' % (
-        H.escape(text), full, H.escape(tag))
+    # 更新记录只展示 Release 正文本身，不再追加"完整更新记录见 Release"的跳转说明
+    return '<div class="dlx-notes">%s</div>' % H.escape(text)
 
 
 def build(repo, app):

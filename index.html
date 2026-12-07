@@ -1283,38 +1283,12 @@ main {
 <body>
 <header class="page-header">
   <h1><a href="https://github.com/rdtscx/AccessibilityManagerPro">无障碍管理器 Pro（Accessibility Manager Pro）</a></h1>
-  <p class="sub">由仓库 README 自动生成，更新请修改 README 后重新发布。</p>
+  <p class="sub">无障碍服务保活与通知调控</p>
 </header>
 <main>
 <div class="markdown-body">
 <h1>无障碍管理器 Pro (Accessibility Manager Pro)</h1>
-<p>支持服务保活、通知调控、开发者选项映射、权限管理等功能。</p>
-<h2>使用教程</h2>
-<h3>1. 首次授权</h3>
-<p>推荐使用 <strong>ADB</strong> 激活。如果你有 Root 或者装了 Shizuku 也可以直接用，没装的话走 ADB。授权成功后软件会自动回首页。</p>
-<p align="center">
-  <a target="_blank" rel="noopener noreferrer" href="assets/screenshot-auth-methods.jpg"><img src="assets/screenshot-auth-methods.jpg" width="500" alt="授权方式选择" style="max-width: 100%;"></a>
-</p>
-<p>用数据线连到电脑，开启 USB 调试后，<strong>在终端里逐行执行</strong>：</p>
-<div class="highlight highlight-source-shell"><pre class="notranslate">pm grant com.acsmanager.pro android.permission.WRITE_SECURE_SETTINGS
-settings put global enable_freeform_support 1
-pm grant com.acsmanager.pro android.permission.SET_VOLUME_KEY_LONG_PRESS_LISTENER</pre></div>
-<h3>2. 自监控</h3>
-<p>在首页找到"无障碍自监控（低耗电）"这一项，<strong>把开关打开</strong>。监听系统设置变化判断服务，不做轮询，基本不耗电。延迟时间按需调，默认 1 秒。</p>
-<p align="center">
-  <a target="_blank" rel="noopener noreferrer" href="assets/screenshot-self-monitor.jpg"><img src="assets/screenshot-self-monitor.jpg" width="500" alt="无障碍自监控开关" style="max-width: 100%;"></a>
-</p>
-<h3>3. 配置要保护的无障碍服务</h3>
-<p>往下滑找到"授权状态"卡片，点<strong>"无障碍权限（应用开关·锁定）"</strong>进入列表。</p>
-<p align="center">
-  <a target="_blank" rel="noopener noreferrer" href="assets/screenshot-auth-status.jpg"><img src="assets/screenshot-auth-status.jpg" width="400" alt="授权状态卡片" style="max-width: 100%;"></a>
-</p>
-<p>在列表里找到想保护的无障碍服务，打开授权，<strong>右边的锁点亮</strong>。</p>
-<h3>4. 验证</h3>
-<p>去系统的无障碍设置页，<strong>把刚才锁好的服务关掉</strong>。正常情况下，会被自动拉回。</p>
-<p align="center">
-  <a target="_blank" rel="noopener noreferrer" href="assets/screenshot-event-log.jpg"><img src="assets/screenshot-event-log.jpg" width="450" alt="事件监控日志" style="max-width: 100%;"></a>
-</p>
+<p>支持服务保活、通知调控、开发者选项映射等功能。</p>
 </div>
 </main>
 <!-- DLX:START -->
@@ -1374,10 +1348,7 @@ details[open] .dlx-arrow{transform:rotate(135deg)}
 <div class="dlx" id="download">
   <div class="dlx-head"><h2>下载</h2><span class="dlx-count">1 个版本 · 1 个文件</span></div>
   <p class="dlx-note">下面的安装包全部托管在本仓库 Releases：按版本排列，最新版本默认展开。</p>
-  <div class="dlx-list"><div class="dlx-item" style="--i:0"><div class="dlx-sum"><span class="dlx-left"><span class="dlx-ver">v7.0.6</span><span class="dlx-badge">最新</span><span class="dlx-date" title="本站收录该版本的时间">收录 2026-12-07</span></span><span class="dlx-right">1 个文件 · 1.8 MB<span class="dlx-arrow"></span></span></div><div class="dlx-files"><a class="dlx-f" href="https://github.com/rdtscx/AccessibilityManagerPro/releases/download/v7.0.6/AccessibilityManagerPro-v7.0.6.apk" download title="AccessibilityManagerPro-v7.0.6.apk"><b>AccessibilityManagerPro-v7.0.6.apk</b><span>1.8 MB</span></a></div><div class="dlx-notes">7.0.6 —— 修掉&quot;点了小锁却不拉起&quot;，清理 ADB 下无效的能力
-· *一、锁定保护偶发失效（重点修复）
-定位到四个真实原因，逐条改掉：
-1. 组件名写法不一致导致误判：部分 ROM 把无障碍服务写成 包名/.类名，而系统 API 始终返回 包名/完整类名。直接比较字符串会把&quot;其实开着&quot;的服务判成&quot;已关闭&quot;，于是反复写入、列表里出现长短两份重复项，写入后的回读校验还会误报失败。现在所有比较与写入统一按规范类名归一化，并自动去重。<span>完整更新记录见 <a href="https://github.com/rdtscx/AccessibilityManagerPro/releases/tag/v7.0.6">本仓库 Release</a></span></div></div></div>
+  <div class="dlx-list"><div class="dlx-item" style="--i:0"><div class="dlx-sum"><span class="dlx-left"><span class="dlx-ver">v7.0.6</span><span class="dlx-badge">最新</span><span class="dlx-date" title="本站收录该版本的时间">收录 2026-12-07</span></span><span class="dlx-right">1 个文件 · 1.8 MB<span class="dlx-arrow"></span></span></div><div class="dlx-files"><a class="dlx-f" href="https://github.com/rdtscx/AccessibilityManagerPro/releases/download/v7.0.6/AccessibilityManagerPro-v7.0.6.apk" download title="AccessibilityManagerPro-v7.0.6.apk"><b>AccessibilityManagerPro-v7.0.6.apk</b><span>1.8 MB</span></a></div><div class="dlx-notes">体验优化</div></div></div>
   <p class="dlx-foot">仓库：<a href="https://github.com/rdtscx/AccessibilityManagerPro">rdtscx/AccessibilityManagerPro</a></p>
 </div>
 <!-- DLX:END -->
