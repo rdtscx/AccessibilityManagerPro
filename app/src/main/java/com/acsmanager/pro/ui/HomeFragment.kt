@@ -440,7 +440,9 @@ class HomeFragment : Fragment() {
             Privilege.ShizukuStatus.NOT_INSTALLED ->
                 Triple(getString(R.string.status_shizuku_not_installed), false, "")
         }
+        // 7.0.6：只在需要用户处理时展示 Shizuku 状态，避免常态下多一行说明小字
         binding.tvShizukuStatus.text = text
+        binding.tvShizukuStatus.visibility = if (showBtn) View.VISIBLE else View.GONE
         binding.btnShizukuGrant.visibility = if (showBtn) View.VISIBLE else View.GONE
         if (showBtn) binding.btnShizukuGrant.text = btnText
     }

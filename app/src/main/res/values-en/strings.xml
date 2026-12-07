@@ -163,9 +163,9 @@
     <string name="self_access_on">Accessibility service is on</string>
     <string name="self_access_off">Accessibility service is off</string>
     <string name="self_access_on_short">On</string>
-    <string name="home_self_guard_title">Accessibility self-monitor (low power)</string>
+    <string name="home_self_guard_title">Self-monitor</string>
     <string name="home_self_guard_desc">A ContentObserver watches the Settings.Secure database — zero polling. When our accessibility service is disabled, it is re-enabled after the configured delay.</string>
-    <string name="home_self_guard_delay">Delay before re-enable</string>
+    <string name="home_self_guard_delay">Delay</string>
     <string name="self_guard_delay_value">%.1f s</string>
     <string name="self_guard_enabled_toast">Self-monitor started (foreground service)</string>
     <string name="notification_channel_self_guard">Self-monitor notifications</string>
