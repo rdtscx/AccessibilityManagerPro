@@ -137,7 +137,7 @@ class ServiceDetailActivity : AppCompatActivity() {
         }
 
         binding.btnToggle.setOnClickListener {
-            val enable = !AccessServiceRepo.enabledStrings(this@ServiceDetailActivity).contains(item.flatten)
+            val enable = !AccessServiceRepo.isEnabled(this@ServiceDetailActivity, item.flatten)
             toggle(enable)
         }
 
@@ -154,7 +154,7 @@ class ServiceDetailActivity : AppCompatActivity() {
     }
 
     private fun refreshState(it: AccessServiceItem) {
-        val enabled = AccessServiceRepo.enabledStrings(this).contains(it.flatten)
+        val enabled = AccessServiceRepo.isEnabled(this, it.flatten)
         binding.statusChip.text = getString(if (enabled) R.string.detail_enabled else R.string.detail_disabled)
         binding.statusChip.setTextColor(
             ContextCompat.getColor(

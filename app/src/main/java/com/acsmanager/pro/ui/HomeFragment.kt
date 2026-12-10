@@ -453,6 +453,12 @@ class HomeFragment : Fragment() {
             Privilege.ShizukuStatus.NO_PERMISSION -> {
                 try {
                     if (Build.VERSION.SDK_INT < 24) return
+                    // binder 未存活时调用 Shizuku 类方法会抛 IllegalStateException
+                    if (!rikka.shizuku.Shizuku.pingBinder()) {
+                        Toast.makeText(ctx, R.string.status_shizuku_not_connected, Toast.LENGTH_SHORT).show()
+                        refresh()
+                        return
+                    }
                     if (rikka.shizuku.Shizuku.checkSelfPermission() !=
                         PackageManager.PERMISSION_GRANTED
                     ) {

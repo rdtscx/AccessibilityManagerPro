@@ -15,7 +15,7 @@ android {
         versionCode = 72
         versionName = "7.0.6"
         // 资源瘦身：仅保留中/英文，其余语言资源不打包
-        resConfigs("zh", "en")
+        resourceConfigurations.addAll(listOf("zh", "en"))
     }
 
     signingConfigs {
@@ -72,7 +72,12 @@ dependencies {
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
-    // 13.1.5 起 Shizuku.newProcess 被收回为 private，无法直接派生 shell 进程；
-    // 13.0.0 仍为公开 API，协议与服务端兼容。
-    implementation("dev.rikka.shizuku:api:13.0.0")
+    // 按 Shizuku-API 官方接入指南（https://github.com/RikkaApps/Shizuku-API）接入：
+    //  - api：核心 API（binder 生命周期 / 权限 / UserService）
+    //  - provider：ShizukuProvider，Shizuku/Sui 服务端据此把 binder 送进应用进程，缺少即无法建立连接
+    // 13.1.5 起 Shizuku.newProcess 已废弃并移除，命令执行改由 UserService 承载，
+    // 同时修掉 13.0.0 的已知缺陷（Android 7.1 及以下 removeXXXListener 崩溃、
+    // Android 14 上 requestBinderForNonProviderProcess 崩溃）。
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 }

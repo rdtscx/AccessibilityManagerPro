@@ -33,7 +33,7 @@ class QuickToggleWidget : AppWidgetProvider() {
         val target = Prefs.tileService(context)
         if (target.isNullOrBlank()) return
         val cn = ComponentName.unflattenFromString(target) ?: return
-        val enabled = AccessServiceRepo.enabledStrings(context).contains(target)
+        val enabled = AccessServiceRepo.isEnabled(context, target)
         CoroutineScope(Dispatchers.Main.immediate).launch {
             ServiceStateController.setEnabled(context, cn, !enabled)
             val mgr = AppWidgetManager.getInstance(context)
@@ -52,7 +52,7 @@ class QuickToggleWidget : AppWidgetProvider() {
         fun updateWidget(context: Context, mgr: AppWidgetManager, appWidgetId: Int) {
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
             val target = Prefs.tileService(context)
-            val on = !target.isNullOrBlank() && AccessServiceRepo.enabledStrings(context).contains(target)
+            val on = !target.isNullOrBlank() && AccessServiceRepo.isEnabled(context, target)
 
             val shortLabel = target
                 ?.let { ComponentName.unflattenFromString(it)?.shortClassName }

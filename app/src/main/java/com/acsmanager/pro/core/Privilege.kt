@@ -1,9 +1,16 @@
 package com.acsmanager.pro.core
 
+import android.content.ComponentName
 import android.content.Context
+import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.IBinder
+import android.os.Parcel
+import android.os.SystemClock
 import android.util.Log
+import com.acsmanager.pro.BuildConfig
+import com.acsmanager.pro.shizuku.CommandService
 import rikka.shizuku.Shizuku
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -14,16 +21,20 @@ import java.util.concurrent.TimeUnit
  * 三种通道：
  *  - APP_GRANTED：已通过 adb shell pm grant 授予 WRITE_SECURE_SETTINGS，可直接写 Settings.Secure/Global
  *  - ROOT：设备已 Root，通过 su 执行
- *  - SHIZUKU：已连接 Shizuku 且已授权，通过 Shizuku 提供的 shell 进程执行
+ *  - SHIZUKU：已连接 Shizuku 且已授权，通过 Shizuku UserService 以 shell 身份执行命令
  *
- * 7.0.2 修复：
- *  - Shizuku 通道改用 `Shizuku.newProcess` 直接起 shell，放弃 UserService 方案。
- *    原 CommandService 继承 android.app.Service，而 Shizuku 只接受「带 Context 构造参数的 IBinder」
- *    实现，实例化即失败，bindUserService 永远等不到回调，Shizuku 通道形同虚设。
+ * 7.0.6 修复：
  *  - 新增 shellChannel()：APP_GRANTED 只能写 Settings，不能执行 shell 命令。原实现用 bestChannel()
  *    分流，用户先用 ADB 授权过就会一直拿到 APP_GRANTED，于是 Root/Shizuku 永远不会被用于
  *    pm grant / am startservice / pidof 等命令，表现为「Root 和 Shizuku 都不生效」。
  *  - Root 改为交互式 su（写 stdin），失败再退到 `su -c`，兼容各版本 su 对参数解析的差异。
+ *
+ * 按 Shizuku-API 官方指南重构：
+ *  - 声明 ShizukuProvider（Manifest）并引入 provider 依赖，否则 Shizuku 服务端无法把 binder
+ *    送进应用进程，pingBinder() 恒为 false，整个 Shizuku 通道形同虚设；
+ *  - `Shizuku.newProcess` 自 13.1.5 起已移除，改用官方推荐的 UserService
+ *    （[CommandService] 在 shell/root 进程中执行命令），命令走同步 binder 事务；
+ *  - 依赖升级到 13.1.5，修掉 13.0.0 在 Android 7.1 及以下 removeXXXListener 崩溃等已知缺陷。
  */
 object Privilege {
 
@@ -151,8 +162,10 @@ object Privilege {
         }
     }
 
+    /** binder 未存活时调用 checkSelfPermission() 会抛 IllegalStateException，先 ping 一次。 */
     fun shizukuGranted(): Boolean = if (Build.VERSION.SDK_INT < MIN_SHIZUKU_API) false else try {
-        Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+        Shizuku.pingBinder() &&
+            Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
     } catch (t: Throwable) {
         false
     }
@@ -229,14 +242,97 @@ object Privilege {
         }
     }
 
-    // ---------- Shizuku 通道 ----------
+    // ---------- Shizuku 通道（UserService） ----------
+
+    private const val USER_SERVICE_VERSION = 1
+
+    /** 已绑定的 UserService binder（跨多次命令复用，避免每条命令都重启用户服务）。 */
+    @Volatile
+    private var commandBinder: IBinder? = null
+
+    private val bindLock = Any()
+
+    @Volatile
+    private var bindPending = false
+
+    private val userDeathRecipient = IBinder.DeathRecipient {
+        commandBinder = null
+        Log.w(TAG, "shizuku user service died")
+    }
+
+    private fun userServiceArgs(): Shizuku.UserServiceArgs =
+        Shizuku.UserServiceArgs(
+            ComponentName(BuildConfig.APPLICATION_ID, CommandService::class.java.name)
+        ).tag("acs-command")
+            .version(USER_SERVICE_VERSION)
+            .daemon(false)
 
     /**
-     * 通过 Shizuku 起一个 shell 进程执行命令。
+     * 预绑定 UserService。由 [com.acsmanager.pro.App] 在 Shizuku binder 到达 / 权限就绪时调用，
+     * 也可在执行命令前按需触发。
      *
-     * Shizuku 以 shell 身份（uid 2000）派生该进程，因此能执行 settings / pm / am 等命令。
-     * newProcess 需要已安装 Shizuku、已连接且已授权；任一条缺失时直接返回 null，
-     * 由调用方判定失败，不会阻塞或抛给上层。
+     * Shizuku 库的 ServiceConnection 回调会被 post 到主线程，因此这里只发起绑定、不等待；
+     * 绑定结果缓存在 [commandBinder]，实际命令走同步 binder 事务。
+     */
+    fun prepareUserService() {
+        if (Build.VERSION.SDK_INT < MIN_SHIZUKU_API) return
+        if (!shizukuReady()) return
+        if (commandBinder?.isBinderAlive == true) return
+        synchronized(bindLock) {
+            if (bindPending) return
+            bindPending = true
+        }
+        try {
+            Shizuku.bindUserService(userServiceArgs(), object : ServiceConnection {
+                override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+                    if (service != null) {
+                        try { service.linkToDeath(userDeathRecipient, 0) } catch (_: Throwable) {}
+                        commandBinder = service
+                        Log.i(TAG, "shizuku user service connected")
+                    }
+                    synchronized(bindLock) { bindPending = false }
+                }
+
+                override fun onServiceDisconnected(name: ComponentName?) {
+                    commandBinder = null
+                }
+            })
+        } catch (t: Throwable) {
+            Log.w(TAG, "bind shizuku user service failed", t)
+            synchronized(bindLock) { bindPending = false }
+        }
+    }
+
+    /** Shizuku binder 断开时清理缓存，避免复用已失效的 binder。 */
+    fun onUserServiceLost() {
+        commandBinder = null
+    }
+
+    /**
+     * 取得可用的 UserService binder。
+     *
+     * 若尚未绑定则触发一次异步绑定；调用线程是后台线程时短等其完成，
+     * 主线程调用时不阻塞（否则与 post 到主线程的 ServiceConnection 回调互锁），
+     * 本次命令降级失败，绑定完成后下一次调用即可成功。
+     */
+    private fun acquireCommandBinder(timeoutSec: Long): IBinder? {
+        commandBinder?.let { if (it.isBinderAlive) return it }
+        prepareUserService()
+        if (isMainThread()) return null
+        val deadline = SystemClock.elapsedRealtime() +
+            (timeoutSec * 1000L).coerceAtMost(5000L)
+        while (SystemClock.elapsedRealtime() < deadline) {
+            commandBinder?.let { if (it.isBinderAlive) return it }
+            try { Thread.sleep(40L) } catch (_: Throwable) { break }
+        }
+        return commandBinder?.takeIf { it.isBinderAlive }
+    }
+
+    /**
+     * 通过 Shizuku UserService 执行命令（官方推荐的 newProcess 替代方案）。
+     *
+     * Shizuku 以 shell / root 身份运行用户服务进程，因此能执行 settings / pm / am 等命令。
+     * 需要已安装 Shizuku、已连接且已授权；任一条缺失时直接返回 null。
      */
     private fun shizukuExec(cmd: Array<out String>, timeoutSec: Long): String? {
         if (Build.VERSION.SDK_INT < MIN_SHIZUKU_API) return null
@@ -244,17 +340,22 @@ object Privilege {
             Log.w(TAG, "shizuku not ready, skip: ${cmd.joinToString(" ")}")
             return null
         }
-        var started: Process? = null
+        val binder = acquireCommandBinder(timeoutSec) ?: return null
+        val data = Parcel.obtain()
+        val reply = Parcel.obtain()
         return try {
-            val proc = Shizuku.newProcess(arrayOf("sh", "-c", joinForShell(cmd)), null, null)
-            started = proc
-            readWithTimeout(proc, timeoutSec)
+            data.writeInterfaceToken(CommandService.DESCRIPTOR)
+            data.writeStringArray(arrayOf("sh", "-c", joinForShell(cmd)))
+            binder.transact(CommandService.TRANSACTION_EXEC, data, reply, 0)
+            reply.readException()
+            reply.readString()?.trim()
         } catch (t: Throwable) {
             Log.w(TAG, "shizuku exec failed: ${cmd.joinToString(" ")}", t)
-            started?.let {
-                try { it.destroy() } catch (_: Throwable) {}
-            }
+            commandBinder = null
             null
+        } finally {
+            data.recycle()
+            reply.recycle()
         }
     }
 

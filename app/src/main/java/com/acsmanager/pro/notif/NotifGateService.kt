@@ -15,7 +15,7 @@ import com.acsmanager.pro.watchdog.EventLog
  *
  * 等级语义：
  *  0 完全屏蔽 —— 拦截并取消该应用全部通知（纯监听器能力，无需 Root）
- *  1 静默收纳 —— 拦截并取消，同时记录到本地历史（纯监听器能力）
+ *  1 静默收纳 —— 放行但降为 MIN（无声、仅状态栏小图标），同时记录到本地历史
  *  2 低打扰    —— 放行；有授权通道时尝试降为 IMPORTANCE_LOW
  *  3 标准      —— 放行（系统默认，不干预）
  *  4 高亮      —— 放行；有授权通道时尝试提升为 IMPORTANCE_HIGH
@@ -129,7 +129,8 @@ class NotifGateService : NotificationListenerService() {
             if (channel == Privilege.Channel.NONE) return
             if (channel == Privilege.Channel.APP_GRANTED) return
 
-            if (channelId.isNotBlank()) {
+            // 通知渠道命令自 API 26 引入；低版本设备上不存在渠道概念
+            if (channelId.isNotBlank() && android.os.Build.VERSION.SDK_INT >= 26) {
                 val imp = if (importance < 0) 3 else importance
                 val chCmd = arrayOf("cmd", "notification", "channel", "set_importance",
                     "$pkg/$channelId", imp.toString())
@@ -143,7 +144,9 @@ class NotifGateService : NotificationListenerService() {
                 }
             }
 
-            if (android.os.Build.VERSION.SDK_INT < 29 || uid < 0) return
+            // set_importance_override 是 Android 14（API 34）新增的 shell 命令，
+            // 原先用 29 作下限会在 10~13 上执行不存在的命令，产生无意义的失败日志
+            if (android.os.Build.VERSION.SDK_INT < 34 || uid < 0) return
             val cmd = arrayOf("cmd", "notification", "set_importance_override",
                 pkg, uid.toString(), importance.toString())
             val out = Privilege.execShell(ctx, *cmd)
@@ -177,10 +180,12 @@ class NotifGateService : NotificationListenerService() {
         }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        if (sbn == null) return
         if (sbn.packageName == packageName) return
         val pkg = sbn.packageName ?: return
-        val channelId = try { sbn.notification?.channelId ?: "" } catch (t: Throwable) { "" }
+        // Notification.channelId 自 API 26 才存在，低版本直接访问会抛 NoSuchFieldError
+        val channelId = if (android.os.Build.VERSION.SDK_INT >= 26) {
+            try { sbn.notification?.channelId ?: "" } catch (t: Throwable) { "" }
+        } else ""
         // 提取标题和正文（供历史列表展示）——只在主线程做取字符串的轻量操作
         val title = try {
             sbn.notification?.extras?.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString() ?: ""
@@ -228,7 +233,7 @@ class NotifGateService : NotificationListenerService() {
         try {
             workExecutor.execute {
                 try {
-                    handleOffMain(pkg, key, channelId, title, text, uid, level)
+                    handleOffMain(pkg, channelId, title, text, uid, level)
                 } catch (t: Throwable) {
                     Log.w(TAG, "notif work failed", t)
                 }
@@ -241,7 +246,6 @@ class NotifGateService : NotificationListenerService() {
     /** 后台处理：历史落盘 + 分级记录 + 升降级 shell。 */
     private fun handleOffMain(
         pkg: String,
-        key: String?,
         channelId: String,
         title: String,
         text: String,

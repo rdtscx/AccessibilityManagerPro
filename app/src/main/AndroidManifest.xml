@@ -8,7 +8,8 @@
         tools:ignore="ProtectedPermissions" />
 
     <!-- Shizuku API 权限：声明后 Shizuku 应用管理页面才会显示本应用，用户可在 Shizuku 内授权；
-         同时本应用调用 Shizuku.requestPermission() 时系统会校验此权限 -->
+         同时本应用调用 Shizuku.requestPermission() 时系统会校验此权限。
+         注：provider 库也会通过 manifest 合并自动带入本权限，此处显式声明以保持意图清晰 -->
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
 
     <!-- Android 11+ 包可见性：显式声明可查询 Shizuku 应用，避免检测 Shizuku 是否安装时返回 false -->
@@ -16,11 +17,11 @@
         <package android:name="moe.shizuku.privileged.api" />
     </queries>
 
-    <!-- 库 minSdk 放行：Shizuku API 库要求 24，但代码层已在 API 21-23 硬性禁用 Shizuku 通道，
-         仅当系统 >= 24 时才会调用 Shizuku，故 overrideLibrary 安全 -->
+    <!-- 库 minSdk 放行：Shizuku api 库要求 24 / provider 库要求 23，
+         但代码层已在 API 21-23 硬性禁用 Shizuku 通道，仅当系统 >= 24 时才会调用 Shizuku -->
     <uses-sdk
         android:minSdkVersion="21"
-        tools:overrideLibrary="rikka.shizuku.api,rikka.shizuku.shared,rikka.shizuku.aidl" />
+        tools:overrideLibrary="rikka.shizuku.api,rikka.shizuku.shared,rikka.shizuku.aidl,rikka.shizuku.provider" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -47,11 +48,22 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AccessibilityManagerPro">
 
-        <!-- Shizuku V3 客户端标识：Shizuku 应用管理页面通过此 meta-data + API_V23 权限联合识别本应用；
-             缺少任一项都不会出现在 Shizuku 应用管理列表中 -->
+        <!-- Shizuku V3 客户端标识（provider 库亦会自动合并）。
+             真正的连接前提是下面声明的 ShizukuProvider：Shizuku 服务端通过它把 binder
+             送进应用进程，缺少 provider 时 pingBinder() 恒为 false，Shizuku 通道完全不可用 -->
         <meta-data
             android:name="moe.shizuku.client.V3_SUPPORT"
             android:value="true" />
+
+        <!-- 按 Shizuku-API 官方指南声明（详见 guide「Acquire the Binder」章节）。
+             android:permission 用于防止普通应用访问该 provider -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <activity
             android:name=".ui.MainActivity"

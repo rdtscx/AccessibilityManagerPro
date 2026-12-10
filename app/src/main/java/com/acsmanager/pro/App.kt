@@ -100,22 +100,23 @@ class App : Application() {
     }
 
     /**
-     * 注册 Shizuku Binder 连接/断开监听器（V3 客户端必需初始化步骤）。
+     * 注册 Shizuku Binder 连接/断开监听器（按官方指南「Acquire the Binder」）。
      *
-     * 修复要点：
-     *  - Shizuku 服务端通过客户端是否正确响应 Binder 连接事件来判断 V3 兼容性；
-     *    缺少 OnBinderReceivedListener 会导致服务端将本应用标记为"未初始化客户端"，
-     *    在应用管理中开关授权不生效，且应用启动后从管理列表消失。
-     *  - 监听器在 Application.onCreate 中全局注册一次，避免重复注册。
+     * 关键点：
+     *  - ShizukuProvider 在 Application.onCreate 之前就已初始化，binder 很可能已经送达；
+     *    因此必须用 **addBinderReceivedListenerSticky**（sticky 版会立即回放已到达的 binder），
+     *    否则 shizukuBinderAlive 永远为 false，状态判断只能退化到每次 pingBinder()；
+     *  - 监听器在 Application.onCreate 中全局注册一次，避免重复注册；
+     *  - binder 到达时预绑定 UserService，binder 断开时清理缓存；
      *  - API < 24 时 Shizuku 不可用，跳过注册。
      */
     private fun initShizukuListeners() {
         if (Build.VERSION.SDK_INT < 24) return
         try {
-            rikka.shizuku.Shizuku.addBinderReceivedListener(binderReceivedListener)
+            rikka.shizuku.Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
             rikka.shizuku.Shizuku.addBinderDeadListener(binderDeadListener)
             shizukuListenersRegistered = true
-            Log.i(TAG, "Shizuku listeners registered")
+            Log.i(TAG, "Shizuku listeners registered (sticky)")
         } catch (t: Throwable) {
             Log.w(TAG, "register Shizuku listeners failed", t)
         }
@@ -130,11 +131,22 @@ class App : Application() {
         } catch (t: Throwable) {
             Log.w(TAG, "auto enable self guard on shizuku binder failed", t)
         }
+        // 按官方指南预绑定 UserService（回调在主线程，此处不阻塞）
+        try {
+            com.acsmanager.pro.core.Privilege.prepareUserService()
+        } catch (t: Throwable) {
+            Log.w(TAG, "prepare Shizuku user service failed", t)
+        }
     }
 
     private val binderDeadListener = rikka.shizuku.Shizuku.OnBinderDeadListener {
         Log.w(TAG, "Shizuku binder dead")
         shizukuBinderAlive = false
+        try {
+            com.acsmanager.pro.core.Privilege.onUserServiceLost()
+        } catch (t: Throwable) {
+            Log.w(TAG, "clear Shizuku user service failed", t)
+        }
     }
 
     /**

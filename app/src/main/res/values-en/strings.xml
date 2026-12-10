@@ -18,7 +18,6 @@
     <string name="status_shizuku_no_perm">Shizuku: connected but not authorized for this app</string>
     <string name="status_shizuku_not_connected">Shizuku: installed, not running</string>
     <string name="status_shizuku_not_installed">Shizuku: not installed (see wizard)</string>
-    <string name="status_shizuku_low_api">Shizuku: requires Android 7.0+</string>
     <string name="status_shizuku_grant">Authorize Shizuku</string>
     <string name="status_shizuku_start">Open Shizuku</string>
     <string name="status_watchdog">Keep-alive watchdog</string>
@@ -33,23 +32,18 @@
     <string name="cap_screenshot">Screenshot</string>
     <string name="cap_magnify">Magnify</string>
     <string name="cap_touch">Touch explore</string>
-    <string name="cap_web">Web enhance</string>
     <string name="cap_other">Other</string>
 
     <string name="detail_enabled">Enabled</string>
     <string name="detail_disabled">Disabled</string>
-    <string name="detail_package">Package</string>
-    <string name="detail_component">Component</string>
     <string name="detail_summary">Summary</string>
     <string name="detail_description">Description</string>
     <string name="detail_capabilities">Capabilities</string>
-    <string name="detail_settings_activity">Built-in settings</string>
     <string name="detail_actions">Actions</string>
     <string name="action_enable">Enable service</string>
     <string name="action_disable">Disable service</string>
     <string name="action_open_app">App info</string>
     <string name="action_sys_settings">System accessibility settings</string>
-    <string name="action_open_settings_activity">Open built-in settings</string>
     <string name="keep_alive">Add to keep-alive list</string>
     <string name="keep_alive_summary">Auto restore when reset by system</string>
     <string name="no_settings_activity">No built-in settings page</string>
@@ -86,7 +80,6 @@
     <string name="settings_restore">Import config</string>
     <string name="settings_clear_log">Clear event log</string>
     <string name="theme_system">System</string>
-    <string name="settings_other">Other</string>
     <string name="settings_disable_all">Disable all accessibility services</string>
     <string name="settings_disable_all_confirm">Disable all services now? This takes effect immediately.</string>
     <string name="settings_about">About</string>
@@ -141,10 +134,7 @@
     <string name="watchdog_restored_notif">Auto-restored %1$d reset services</string>
     <string name="watchdog_fail_notif">%1$d services failed to restore, check authorization</string>
     <string name="notification_channel_watchdog">Keep-alive notification</string>
-    <string name="notification_permission_denied">Notification permission denied; keep-alive still runs</string>
-    <string name="select_service">Select service</string>
     <string name="none">None</string>
-    <string name="enabled_count_badge">%1$d on</string>
 
     <!-- Bottom nav -->
     <string name="tab_home">Home</string>
@@ -276,7 +266,6 @@
     <string name="exp_interval">Keep-alive check interval</string>
     <string name="exp_interval_value">%1$d s</string>
     <string name="exp_notif_history">Notification interception history</string>
-    <string name="exp_notif_history_desc">Record notifications intercepted at levels 0/1 (max 200 entries, stored locally)</string>
     <string name="exp_notif_override">Fine-grained control channel</string>
     <string name="exp_notif_override_desc">Try to adjust notification importance via system commands (needs Root/Shizuku/ADB + Android 14+)</string>
     <string name="exp_tools">Self-check &amp; tools</string>
