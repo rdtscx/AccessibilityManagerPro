@@ -81,7 +81,7 @@ object AccessServiceRepo {
     }
 
     /**
-     * 组件串归一化（7.0.6）。
+     * 组件串归一化（）。
      *
      * 为什么要做：不同 ROM / 不同系统版本写入 enabled_accessibility_services 的写法并不统一。
      * 例如 MIUI、部分 ColorOS 会写成 `com.foo/.MyService`（类名以点开头），

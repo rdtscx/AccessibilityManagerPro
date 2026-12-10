@@ -97,7 +97,7 @@ class WatchdogService : Service() {
         try {
             if (com.acsmanager.pro.selfguard.SelfGuardService.isRunning(this)) {
                 Log.i(TAG, "SelfGuardService running; watchdog merged, schedule guard job")
-                // 7.0.6：看门狗与自监控合并后，把"兜底巡检"改为由安全网任务承担，
+                // 看门狗与自监控合并后，把"兜底巡检"改为由安全网任务承担，
                 // 避免用户开了看门狗却什么都得不到（此前这里的开关实际是空转）。
                 com.acsmanager.pro.selfguard.GuardJobService.ensureScheduled(this)
                 stopSelf()
@@ -124,7 +124,7 @@ class WatchdogService : Service() {
      *  - Android 13 及以下：两参重载即可（FOREGROUND_SERVICE_TYPE_NONE 已在 API 34 废弃）。
      */
     private fun startAsForeground(n: Notification): Boolean {
-        // 7.0.1：startForegroundService 之后若 startForeground 抛异常而未被捕获，
+        // startForegroundService 之后若 startForeground 抛异常而未被捕获，
         // 系统会在 5 秒后判"未及时转入前台" → ANR/闪退。所有分支统一捕获并降级。
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -154,7 +154,7 @@ class WatchdogService : Service() {
 
     private fun runCheck(protected: List<String>) {
         if (protected.isEmpty()) return
-        // 7.0.6：归一化比较，避免 ROM 的 pkg/.Cls 写法被误判成"已关闭"
+        // 归一化比较，避免 ROM 的 pkg/.Cls 写法被误判成"已关闭"
         val current = AccessServiceRepo.enabledSet(this)
         val missing = protected.map { AccessServiceRepo.canonical(it) }.distinct()
             .filter { it !in current }

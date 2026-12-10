@@ -45,7 +45,7 @@ object Prefs {
 
     // ---------- 外观 ----------
     /**
-     * 7.0.4：应用内不再支持手动切换明暗，只跟随系统。
+     * 应用内不再支持手动切换明暗，只跟随系统。
      * 保留清理入口，把历史版本的 theme 键删除，避免旧备份/旧偏好继续影响
      * （旧值仅用于判断，不再参与任何渲染逻辑）。
      */
@@ -93,7 +93,7 @@ object Prefs {
         // 保活提示
         o.put("relaunch_toast", relaunchToastEnabled(ctx))
         o.put("relaunch_toast_text", relaunchToastText(ctx) ?: "")
-        // 外观（7.0.4 起不再导出 theme：明暗只跟随系统）
+        // 外观（现已不再导出 theme：明暗只跟随系统）
         o.put("language", language(ctx))
         // 无障碍权限页
         o.put("accessperm_user_only", accessPermUserOnly(ctx))
@@ -171,7 +171,7 @@ object Prefs {
     }
 
     /**
-     * 7.0.1：自监控"待启动"标记。
+     * 自监控"待启动"标记。
      *
      * 后台（开机广播 / Application 冷启动）调用 startForegroundService 时，
      * Android 12+ 会直接抛 ForegroundServiceStartNotAllowedException，服务根本起不来，

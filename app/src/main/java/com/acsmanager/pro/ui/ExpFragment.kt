@@ -118,7 +118,7 @@ class ExpFragment : Fragment() {
             ).show()
         }
 
-        // 7.0.4 动效：卡片错峰进场 + 可点击行按压回弹
+        // 动效：卡片错峰进场 + 可点击行按压回弹
         (binding.root as? ViewGroup)?.getChildAt(0)?.let { UiMotion.staggerIn(it as? ViewGroup) }
         UiMotion.pressFeedback(binding.rowNotifHistory)
     }

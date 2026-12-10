@@ -34,7 +34,7 @@ class GuideActivity : AppCompatActivity() {
     /**
      * 每 2 秒检测一次授权状态，检测到就绪则自动回首页。
      *
-     * 关键修复（7.0.1）：原实现在主线程同步调用 detect()/isAnyChannelReady()，
+     * 关键修复（）：原实现在主线程同步调用 detect()/isAnyChannelReady()，
      * 二者都会走到 Privilege.hasRoot() → fork su 进程。Root 设备上 su 会弹授权框，
      * 主线程被阻塞数秒甚至数十秒 → ANR → 系统直接杀进程（用户感知为"打开就闪退"）。
      * 现改为后台探测、主线程只刷新 UI。
@@ -220,7 +220,7 @@ class GuideActivity : AppCompatActivity() {
         }
     }
 
-    /** 7.0.4：状态栏颜色只跟随系统明暗（应用内不再有手动主题）。 */
+    /** 状态栏颜色只跟随系统明暗（应用内不再有手动主题）。 */
     private fun applyStatusBar() {
         val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES

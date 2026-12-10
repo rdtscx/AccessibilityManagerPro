@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 应用无障碍权限总控（7.0.5 简化版）。
+ * 应用无障碍权限总控（简化版）。
  *
  * 交互只保留一个动作：点亮右侧小锁 = 开启保护，熄灭 = 取消保护。
  *  - 点亮：写入锁定名单 + 开机保活名单，并确保自监控服务在跑；
@@ -160,7 +160,7 @@ class AccessibilityPermActivity : AppCompatActivity() {
             Prefs.setAutoSelfGuardDisabledByUser(this, false)
             if (!Prefs.isSelfGuardEnabled(this)) Prefs.setSelfGuardEnabled(this, true)
             SelfGuardService.start(this)
-            // 7.0.6：同时排上安全网——自监控万一被系统清掉，15 分钟内仍会被拉起并补写名单
+            // 同时排上安全网——自监控万一被系统清掉，15 分钟内仍会被拉起并补写名单
             GuardJobService.ensureScheduled(this)
         } else if (GuardJobService.protectedTargets(this).isEmpty()) {
             // 保护名单已空：撤掉周期任务，回到零常驻的开销

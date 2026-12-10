@@ -326,7 +326,7 @@ object KeepAliveEngine {
         }
         // 纯被动：不启动定时巡检，只等无障碍窗口事件
         handler.removeCallbacks(checkRunnable)
-        // 7.0.6：名单变化后按新名单继续自主巡检
+        // 名单变化后按新名单继续自主巡检
         startScan(ctx)
 
         // V3.3：同步通知无障碍服务刷新目标包名过滤列表（省电优化）
@@ -439,7 +439,7 @@ object KeepAliveEngine {
      *  有使用情况访问且近一个周期内有 RESUME 事件则视为存活，避免把后台保活应用误判为已死而误拉起。 */
     private fun processAlive(ctx: Context, pkg: String): Boolean {
         // root / shizuku pidof
-        // 7.0.6：只有 Root/Shizuku 才能跑 pidof；ADB 授权只给写设置权限，跑 shell 会白等
+        // 只有 Root/Shizuku 才能跑 pidof；ADB 授权只给写设置权限，跑 shell 会白等
         if (Privilege.shellChannel(ctx) != Privilege.Channel.NONE) {
             val out = Privilege.execShell(ctx, "pidof", pkg) ?: ""
             if (out.isNotBlank() && !out.contains("error", ignoreCase = true)) return true
@@ -557,7 +557,7 @@ object KeepAliveEngine {
         }
 
         // 5. Root / Shizuku 通道精准判定（pidof，结果独立缓存 20s 降低进程 fork 频率）
-        // 7.0.6：只有 Root/Shizuku 才能跑 pidof；ADB 授权只给写设置权限，跑 shell 会白等
+        // 只有 Root/Shizuku 才能跑 pidof；ADB 授权只给写设置权限，跑 shell 会白等
         if (Privilege.shellChannel(ctx) != Privilege.Channel.NONE) {
             val nowMs = SystemClock.elapsedRealtime()
             val cachedPid = pidofCache[pkg]
@@ -620,7 +620,7 @@ object KeepAliveEngine {
         // 黑屏时是否保活（默认开）：屏幕关闭且用户关闭了"黑屏保活" → 跳过
         val pm = ctx.getSystemService(Context.POWER_SERVICE) as? PowerManager
         if (pm != null && !pm.isInteractive && !Prefs.keepAliveBlackScreen(ctx)) return false
-        // 7.0.6：「仅屏幕关闭时拉活」原先只是一个存进偏好、没有任何代码读取的假开关，
+        // 「仅屏幕关闭时拉活」原先只是一个存进偏好、没有任何代码读取的假开关，
         // 现在真正接入策略：亮屏时用户可能正在用手机，不主动把目标应用拽到前台。
         if (Prefs.keepAliveScreenOffOnly(ctx) && pm != null && pm.isInteractive) return false
         // 10 秒前台切换硬约束：用户刚切换过前台（可能在操作）→ 不拉，避免闪烁

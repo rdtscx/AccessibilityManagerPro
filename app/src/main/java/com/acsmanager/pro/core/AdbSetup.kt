@@ -11,7 +11,7 @@ import com.acsmanager.pro.BuildConfig
  *  1. 授予 WRITE_SECURE_SETTINGS（直写系统设置）；
  *  2. 打开自由窗口支持（全局开关）。
  *
- * 7.0.6：移除了原来的"pm grant SET_VOLUME_KEY_LONG_PRESS_LISTENER"——代码里从未
+ * 移除了原来的"pm grant SET_VOLUME_KEY_LONG_PRESS_LISTENER"——代码里从未
  * 注册任何音量键长按回调，这条授权拿到的能力实际用不上，只会让用户多做一步。
  */
 object AdbSetup {

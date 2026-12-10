@@ -36,7 +36,7 @@ object DevOptions {
     data class WriteResult(val ok: Boolean, val channel: Privilege.Channel, val message: String)
 
     // ---------- 功能映射表 ----------
-    // 7.0.6：移除三项在"仅 ADB 授权"下等于无效的开关——
+    // 移除三项在"仅 ADB 授权"下等于无效的开关——
     //  · debug_layout（显示布局边界）只对 debuggable 应用生效，普通 App 无从体现；
     //  · mock_location 的 secure 键值已被 AppOps 取代，写入后不会真的允许模拟位置；
     //  · adb_enabled 关闭后本应用自身的 ADB 授权立即失效，等于自废全部能力。

@@ -167,7 +167,7 @@ class NotifGateService : NotificationListenerService() {
     /**
      * 通知回调工作线程（单线程串行）。
      *
-     * 关键修复（7.0.1）：onNotificationPosted 运行在主线程，原实现直接在此做
+     * 关键修复（）：onNotificationPosted 运行在主线程，原实现直接在此做
      *  - JSON 历史读写（每条通知一次全量序列化）
      *  - Privilege.bestChannel() → 可能 fork su / 绑定 Shizuku（最坏阻塞数秒）
      *  - shell 升降级命令

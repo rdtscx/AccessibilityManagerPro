@@ -102,7 +102,7 @@ class SelfGuardService : Service() {
             }
         }
 
-        /** 7.0.1：应用在前台时补启动此前被系统拒绝的后台启动请求。 */
+        /** 应用在前台时补启动此前被系统拒绝的后台启动请求。 */
         fun startIfPending(ctx: Context) {
             if (!Prefs.isSelfGuardStartPending(ctx)) return
             if (!Prefs.isSelfGuardEnabled(ctx)) {
@@ -181,7 +181,7 @@ class SelfGuardService : Service() {
             private set
 
         fun isRunning(ctx: Context): Boolean {
-            // 7.0.1：优先用进程内标记。Android 13 未授予 POST_NOTIFICATIONS 时前台通知不可见，
+            // 优先用进程内标记。Android 13 未授予 POST_NOTIFICATIONS 时前台通知不可见，
             // activeNotifications 恒为空，会导致 isRunning 误判为"未运行"，进而反复启停服务。
             if (alive) return true
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return false
@@ -260,7 +260,7 @@ class SelfGuardService : Service() {
             // 熔断模式下跳过本次检测
             if (AdaptiveHeartbeatManager.isSuspended()) {
                 Log.d(TAG, "circuit breaker active, skip fallback check")
-                // 7.0.4 修复：熔断期间原先直接 return，兜底巡检此后永不再排期，
+                // 修复：熔断期间原先直接 return，兜底巡检此后永不再排期，
                 // 一旦 ContentObserver 失效就彻底失去自愈能力。现改为 30 分钟后复查熔断状态。
                 handler.postDelayed(this, 30 * 60_000L)
                 return
@@ -335,7 +335,7 @@ class SelfGuardService : Service() {
             }
             Log.i(TAG, "Screen state receiver registered")
         }
-        // 7.0.6：排期安全网任务——即使本服务之后被系统清掉，也能在 15 分钟内被重新拉起并补写名单
+        // 排期安全网任务——即使本服务之后被系统清掉，也能在 15 分钟内被重新拉起并补写名单
         GuardJobService.ensureScheduled(this)
 
         // 启动后立即检测一次：覆盖开机、服务重启、应用从后台恢复等场景，
@@ -351,7 +351,7 @@ class SelfGuardService : Service() {
      *  - Android 13 及以下：两参重载即可（FOREGROUND_SERVICE_TYPE_NONE 已在 API 34 废弃）。
      */
     private fun startAsForeground(n: Notification): Boolean {
-        // 7.0.1：startForegroundService 之后若 startForeground 抛异常而未被捕获，
+        // startForegroundService 之后若 startForeground 抛异常而未被捕获，
         // 系统会在 5 秒后判"未及时转入前台" → ANR/闪退。所有分支统一捕获并降级。
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -388,7 +388,7 @@ class SelfGuardService : Service() {
      *  - 非自身服务使用更短的恢复延迟（300ms），自身服务保持用户可配延迟。
      */
     private fun onSecureChanged() {
-        // 7.0.6：通知监听恢复原先放在所有提前 return 之后，只要没有无障碍服务丢失就永远
+        // 通知监听恢复原先放在所有提前 return 之后，只要没有无障碍服务丢失就永远
         // 走不到这里（通知使用权被系统收回时无法自动恢复）。现提前到最前面，独立判断。
         restoreNotificationListenerIfNeeded()
 
@@ -633,7 +633,7 @@ class SelfGuardService : Service() {
                 return@launch
             }
 
-            // 7.0.6：批量一次写入 + 复核。原先逐个服务"读-改-写"，后一次写入会用
+            // 批量一次写入 + 复核。原先逐个服务"读-改-写"，后一次写入会用
             // 写前读到的旧列表覆盖前一次的结果，同时丢失多个服务时只有最后一个能真正恢复。
             val batch = withContext(Dispatchers.IO) {
                 ServiceStateController.restoreBatch(this@SelfGuardService, missing)

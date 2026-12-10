@@ -12,7 +12,7 @@ import com.acsmanager.pro.keepalive.AppsRepository
 import com.acsmanager.pro.ui.UiMotion
 
 /**
- * 应用无障碍权限列表适配器（7.0.5：一行一个小锁）。
+ * 应用无障碍权限列表适配器（一行一个小锁）。
  *
  * 绑定约定：
  *  - 小锁实心 + 绿色 = 已保护（服务被关闭后自动无感拉起）

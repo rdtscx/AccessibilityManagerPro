@@ -15,7 +15,7 @@ import com.acsmanager.pro.watchdog.EventLog
 import kotlinx.coroutines.runBlocking
 
 /**
- * 保护安全网（7.0.6 新增）。
+ * 保护安全网。
  *
  * 为什么需要：小锁保护完全依赖常驻的 [SelfGuardService]。但前台服务在国产 ROM 上仍可能
  * 被清理（一键加速、后台限制、电池优化），一旦服务被杀且系统不允许后台重启，

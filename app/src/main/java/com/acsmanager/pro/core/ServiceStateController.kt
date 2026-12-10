@@ -14,7 +14,7 @@ import kotlinx.coroutines.withContext
  * 原理：维护 enabled_accessibility_services（冒号分隔的组件串）并同步 accessibility_enabled，
  * 通过当前最佳授权通道（ADB 授予的 WRITE_SECURE_SETTINGS / Root / Shizuku）写入。
  *
- * 7.0.6 重构（针对"点亮小锁后偶尔不拉起"）：
+ * 重构（针对"点亮小锁后偶尔不拉起"）：
  *  - 恢复改为 **批量一次写入**：逐个服务做"读-改-写"时，后一次写入会覆盖前一次的结果，
  *    多个服务同时丢失时只有最后一个能真正恢复；
  *  - 写入后 **等待系统处理再复核**：Settings 写入是同步的，但无障碍服务由系统

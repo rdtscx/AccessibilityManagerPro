@@ -2,7 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-    7.0.4 主题：移植 fp 站视觉体系
+    主题：移植 fp 站视觉体系
     - 明暗两套只由系统配置（values / values-night）决定，应用内不再提供切换入口
     - 面用 1px 描边代替阴影分层，圆角 12~14dp，强调色低饱和蓝
     -->

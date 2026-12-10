@@ -126,7 +126,7 @@ class ServicesFragment : Fragment() {
     }
 
     private fun load() {
-        // 7.0.4：上下文提前取好，避免加载期间页面销毁导致 requireContext() 抛异常
+        // 上下文提前取好，避免加载期间页面销毁导致 requireContext() 抛异常
         val ctx = requireContext().applicationContext
         scope.launch {
             try {

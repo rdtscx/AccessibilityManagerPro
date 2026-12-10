@@ -180,7 +180,7 @@ class NotifHistoryActivity : AppCompatActivity() {
     /**
      * 调整级别：0~5 级 SeekBar，仅对该 pkg+channelId 生效。
      *
-     * 7.0.6：2/4/5 档靠 `cmd notification` 改系统重要性，只有 Root/Shizuku 能执行。
+     * 2/4/5 档靠 `cmd notification` 改系统重要性，只有 Root/Shizuku 能执行。
      * 仅 ADB 授权时这三档写下去也不会有任何效果，因此直接从可选档位里剔除，
      * 滑动时自动吸附到 0/1/3，避免出现"调了没反应"的假开关。
      */

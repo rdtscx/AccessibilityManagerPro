@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-    7.0.4 配色：移植 fp 站的浅色体系（冷灰底 + 白面板 + 1px 描边 + 低饱和蓝强调色）
+    配色：移植 fp 站的浅色体系（冷灰底 + 白面板 + 1px 描边 + 低饱和蓝强调色）
     语义层：bg 页面底色 / panel 卡片面 / panel2 卡片内嵌块 / line 描边 / text 主文字 / muted 次文字 / dim 辅助
     -->
     <color name="ic_launcher_bg">#3F6FD8</color>

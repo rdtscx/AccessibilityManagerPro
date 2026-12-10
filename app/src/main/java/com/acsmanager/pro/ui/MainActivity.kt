@@ -52,13 +52,13 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
             showFragment(HomeFragment(), addToBack = false)
         } else {
-            // 7.0.4 修复：重建（旋转/深色切换）后 Fragment 会被恢复，但底部导航会回到默认首页，
+            // 修复：重建（旋转/深色切换）后 Fragment 会被恢复，但底部导航会回到默认首页，
             // 导致"页面是实验页、Tab 高亮却在首页"。这里按当前 Fragment 反向对齐选中态。
             syncNavSelection()
         }
 
         binding.bottomNav.setOnItemSelectedListener { item ->
-            // 7.0.4：选中的 Tab 图标弹入（tariff 指示条 spring 曲线）
+            // 选中的 Tab 图标弹入（tariff 指示条 spring 曲线）
             UiMotion.popIn(binding.bottomNav.findViewById(item.itemId))
             val fragment: Fragment = when (item.itemId) {
                 R.id.nav_home -> HomeFragment()
@@ -155,7 +155,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showFragment(fragment: Fragment, addToBack: Boolean) {
         val t = supportFragmentManager.beginTransaction()
-            // 7.0.4：页面切换统一淡入上移（tariff 进场动效）
+            // 页面切换统一淡入上移（tariff 进场动效）
             .setCustomAnimations(R.anim.frag_enter, R.anim.frag_exit)
             .replace(R.id.container, fragment)
         if (addToBack) t.addToBackStack(null)
@@ -182,7 +182,7 @@ class MainActivity : AppCompatActivity() {
      * 避免状态栏与主界面颜色突兀。
      */
     private fun applyStatusBar() {
-        // 7.0.4：只跟随系统明暗，应用内已移除"外观主题"设置
+        // 只跟随系统明暗，应用内已移除"外观主题"设置
         val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
         // Context.getColor 需 API 23，minSdk 21 必须走 ContextCompat，否则 5.x 直接崩
@@ -201,7 +201,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         applyStatusBar()
-        // 7.0.1：应用在前台时补启动此前被系统拒绝的后台启动请求（开机广播/冷启动场景）
+        // 应用在前台时补启动此前被系统拒绝的后台启动请求（开机广播/冷启动场景）
         try {
             SelfGuardService.startIfPending(this)
         } catch (t: Throwable) {

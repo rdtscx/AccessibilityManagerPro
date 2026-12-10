@@ -92,7 +92,7 @@ class NotifFragment : Fragment() {
     }
 
     private fun loadApps() {
-        // 7.0.4：上下文在进入协程前取好，避免页面销毁后 requireContext() 抛异常
+        // 上下文在进入协程前取好，避免页面销毁后 requireContext() 抛异常
         val ctx = requireContext().applicationContext
         scope.launch {
             val apps = withContext(Dispatchers.IO) { AppsRepository.scan(ctx) }
@@ -146,7 +146,7 @@ class NotifFragment : Fragment() {
         // 精细调控提示：通道与系统版本
         val ch = Privilege.bestChannel(ctx)
         val api = android.os.Build.VERSION.SDK_INT
-        // 7.0.6：精细调控（降/升重要性）依赖 `cmd notification`，只有 Root/Shizuku 能执行。
+        // 精细调控（降/升重要性）依赖 `cmd notification`，只有 Root/Shizuku 能执行。
         // ADB 只授予 WRITE_SECURE_SETTINGS，不能跑 shell，故不能提示"可用"。
         val shellReady = ch == Privilege.Channel.ROOT || ch == Privilege.Channel.SHIZUKU
         val hint = if (shellReady && api >= 34) {

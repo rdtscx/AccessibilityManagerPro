@@ -24,18 +24,13 @@ CSS = """
 .dlx-item{border-top:1px solid var(--dlx-line2,#eef1f5);animation:dlxRise .34s cubic-bezier(.22,.9,.3,1) both;
   animation-delay:calc(var(--i,0) * 24ms)}
 .dlx-item:first-child{border-top:0}
-.dlx-sum{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;
-  cursor:pointer;list-style:none;transition:background .16s}
-.dlx-sum::-webkit-details-marker{display:none}
+.dlx-sum{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px}
 .dlx-sum:hover{background:var(--dlx-panel2,#fbfcfd)}
 .dlx-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .dlx-ver{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;font-weight:700;color:inherit}
 .dlx-badge{font-size:9.5px;font-weight:600;color:#3f6fd8;background:#eef3fd;border-radius:999px;padding:1px 7px;white-space:nowrap}
 .dlx-date{font-size:11px;color:#8d97a5;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .dlx-right{display:flex;align-items:center;gap:10px;flex-shrink:0;font-size:11px;color:#8d97a5}
-.dlx-arrow{width:6px;height:6px;border-top:1.5px solid #8d97a5;border-right:1.5px solid #8d97a5;
-  transform:rotate(45deg);transition:transform .2s}
-details[open] .dlx-arrow{transform:rotate(135deg)}
 .dlx-files{display:flex;flex-wrap:wrap;gap:6px;padding:2px 16px 14px}
 .dlx-f{display:inline-flex;flex-direction:column;gap:1px;max-width:280px;text-decoration:none;
   border:1px solid var(--dlx-line,#e6e9ef);border-radius:8px;padding:5px 9px;background:#fff;
@@ -139,10 +134,11 @@ def notes_html(body, repo, tag):
 
 
 def build(repo, app):
-    rels = releases(repo)
+    # 只保留最新版：历史版本不再出现在下载区
+    rels = releases(repo)[:1]
     total_files = sum(len(r['assets']) for r in rels)
     items = []
-    for i, r in enumerate(rels):
+    for r in rels:
         def chip(a):
             label = short_label(a['name']) if app['group'] else a['name']
             return ('<a class="dlx-f" href="%s" download title="%s"><b>%s</b><span>%s</span></a>' % (
@@ -151,18 +147,13 @@ def build(repo, app):
         notes = notes_html(r['body'], repo, r['tag'])
         size = fmt_size(sum(a.get('size', 0) for a in r['assets']))
         heading = ('<span class="dlx-left"><span class="dlx-ver">%s</span>%s<span class="dlx-date" title="本站收录该版本的时间">收录 %s</span></span>'
-                   '<span class="dlx-right">%d 个文件 · %s<span class="dlx-arrow"></span></span>') % (
-            H.escape(r['tag']), '<span class="dlx-badge">最新</span>' if i == 0 else '', (r['date'] or '')[:10],
+                   '<span class="dlx-right">%d 个文件 · %s</span>') % (
+            H.escape(r['tag']), '<span class="dlx-badge">最新</span>', (r['date'] or '')[:10],
             len(r['assets']), size)
-        if i == 0:
-            items.append('<div class="dlx-item" style="--i:0"><div class="dlx-sum">%s</div>'
-                         '<div class="dlx-files">%s</div>%s</div>' % (heading, files, notes))
-        else:
-            items.append('<details class="dlx-item" style="--i:%d"><summary class="dlx-sum">%s</summary>'
-                         '<div class="dlx-files">%s</div>%s</details>' % (i, heading, files, notes))
+        items.append('<div class="dlx-item" style="--i:0"><div class="dlx-sum">%s</div>'
+                     '<div class="dlx-files">%s</div>%s</div>' % (heading, files, notes))
 
-    notice = ('下面的文件全部托管在本仓库 Releases：主程序与各语言插件 APK 按版本排列，最新版本默认展开。'
-              if app['group'] else '下面的安装包全部托管在本仓库 Releases：按版本排列，最新版本默认展开。')
+    notice = '安装包托管在本仓库 Releases，仅展示最新版本。'
     up = app['up']
     return CSS + '''
 <div class="dlx" id="download">

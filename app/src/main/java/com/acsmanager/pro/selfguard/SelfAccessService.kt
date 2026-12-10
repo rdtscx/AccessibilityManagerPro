@@ -57,7 +57,7 @@ class SelfAccessService : AccessibilityService() {
         val isTarget = pkg in targetPkgs
         val isOurApp = pkg == packageName
 
-        // 7.0.1：getSystemService 强转在个别定制 ROM 上可能为 null → NPE 闪退，改安全取值
+        // getSystemService 强转在个别定制 ROM 上可能为 null → NPE 闪退，改安全取值
         val pm = getSystemService(POWER_SERVICE) as? android.os.PowerManager
         if (pm != null && !pm.isInteractive && !isTarget && !isOurApp) {
             return

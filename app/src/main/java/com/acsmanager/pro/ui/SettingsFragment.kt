@@ -35,7 +35,7 @@ class SettingsFragment : Fragment() {
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri: Uri? ->
         if (uri != null) {
-            // 7.0.4：回调可能在页面销毁后触发，提前取 applicationContext，避免 requireContext() 崩溃
+            // 回调可能在页面销毁后触发，提前取 applicationContext，避免 requireContext() 崩溃
             val ctx = requireContext().applicationContext
             scope.launch {
                 val ok = withContext(Dispatchers.IO) {
@@ -200,7 +200,7 @@ class SettingsFragment : Fragment() {
         }
     }
 
-    /** 7.0.4：可点击行按压回弹 + 卡片错峰进场（只在视图创建后播一次）。 */
+    /** 可点击行按压回弹 + 卡片错峰进场（只在视图创建后播一次）。 */
     private fun bindMotion() {
         UiMotion.pressFeedback(
             binding.rowProtected, binding.rowTileTarget, binding.rowBackup,

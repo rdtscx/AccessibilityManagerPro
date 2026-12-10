@@ -10,7 +10,7 @@ import android.widget.TextView
 import androidx.core.view.animation.PathInterpolatorCompat
 
 /**
- * 7.0.4 动效层：从 tariff 站（中国移动资费监控）抽取的动效语言，统一在这里实现，
+ * 动效层：从 tariff 站（中国移动资费监控）抽取的动效语言，统一在这里实现，
  * 页面只调用语义方法，不各写一套时长与曲线。
  *
  * 对应关系：

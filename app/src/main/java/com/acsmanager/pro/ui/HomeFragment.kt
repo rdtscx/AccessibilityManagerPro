@@ -115,7 +115,7 @@ class HomeFragment : Fragment() {
         binding.tvHeartbeatMode.setOnClickListener { showHeartbeatModePicker() }
 
         // V5.0：一键优化（仅无障碍开启时可点击）
-        // 7.0.4 进场：首页卡片错峰浮现
+        // 进场：首页卡片错峰浮现
         (binding.root as? ViewGroup)?.getChildAt(0)?.let { UiMotion.staggerIn(it as? ViewGroup) }
 
         binding.btnOneClickOptimize.setOnClickListener {
@@ -133,7 +133,7 @@ class HomeFragment : Fragment() {
     }
 
     /**
-     * 自监控开关的唯一处理入口（7.0.4 修复：此前 onViewCreated 与 refresh 各绑一套监听，
+     * 自监控开关的唯一处理入口（修复：此前 onViewCreated 与 refresh 各绑一套监听，
      * 两套逻辑不一致——旧的一套不会清除"用户手动关闭"标记，导致再次开启后仍不参与通道联动）。
      */
     private fun onSelfGuardToggled(checked: Boolean) {
@@ -282,7 +282,7 @@ class HomeFragment : Fragment() {
         binding.selfAccessStatus.setTextColor(
             ContextCompat.getColor(ctx, if (enabled) R.color.status_ok else R.color.status_err)
         )
-        // 7.0.4 修复：原先用 setBackgroundColor 会把圆形 drawable 覆盖成方块，
+        // 修复：原先用 setBackgroundColor 会把圆形 drawable 覆盖成方块，
         // 改为着色（tint）保留圆形轮廓
         binding.selfAccessDot.backgroundTintList = android.content.res.ColorStateList.valueOf(
             ContextCompat.getColor(ctx, if (enabled) R.color.status_ok else R.color.status_err)
@@ -440,7 +440,7 @@ class HomeFragment : Fragment() {
             Privilege.ShizukuStatus.NOT_INSTALLED ->
                 Triple(getString(R.string.status_shizuku_not_installed), false, "")
         }
-        // 7.0.6：只在需要用户处理时展示 Shizuku 状态，避免常态下多一行说明小字
+        // 只在需要用户处理时展示 Shizuku 状态，避免常态下多一行说明小字
         binding.tvShizukuStatus.text = text
         binding.tvShizukuStatus.visibility = if (showBtn) View.VISIBLE else View.GONE
         binding.btnShizukuGrant.visibility = if (showBtn) View.VISIBLE else View.GONE

@@ -46,7 +46,7 @@ class QuickToggleTileService : TileService() {
             collapseAndOpenMain()
             return
         }
-        // 与 7.0.6 的组件名归一化保持一致：ROM 可能写成 pkg/.Cls，直接字符串比较会误判
+        // 与组件名归一化保持一致：ROM 可能写成 pkg/.Cls，直接字符串比较会误判
         val currentlyEnabled = AccessServiceRepo.isEnabled(this, target)
         scope.launch {
             val result = ServiceStateController.setEnabled(this@QuickToggleTileService, cn, !currentlyEnabled)

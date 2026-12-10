@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit
  *  - ROOT：设备已 Root，通过 su 执行
  *  - SHIZUKU：已连接 Shizuku 且已授权，通过 Shizuku UserService 以 shell 身份执行命令
  *
- * 7.0.6 修复：
+ * 修复：
  *  - 新增 shellChannel()：APP_GRANTED 只能写 Settings，不能执行 shell 命令。原实现用 bestChannel()
  *    分流，用户先用 ADB 授权过就会一直拿到 APP_GRANTED，于是 Root/Shizuku 永远不会被用于
  *    pm grant / am startservice / pidof 等命令，表现为「Root 和 Shizuku 都不生效」。
@@ -68,7 +68,7 @@ object Privilege {
     private var rootLastFailMs = 0L
 
     /**
-     * Root 失败结果缓存时长（7.0.6：15 秒 → 120 秒）。
+     * Root 失败结果缓存时长（15 秒 → 120 秒）。
      * 后台巡检、保活存活判定都会调用通道探测，15 秒一次会不停 fork su（每次最多等 8 秒），
      * 既耗电又拖慢判定；失败后 2 分钟内复用结论，对实际功能没有影响。
      */
