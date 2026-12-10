@@ -7,9 +7,12 @@
 -keep class com.acsmanager.pro.notif.NotifGateService { *; }
 -keep class com.acsmanager.pro.watchdog.WatchdogService { *; }
 
-# Shizuku UserService：通过 ComponentName + Binder 事务调用，需保留类与描述符
+# Shizuku UserService：由 Shizuku 服务端按类名反射实例化，类名/构造函数/Binder 事务
+# 与方法名都不能被混淆或移除，否则 bindUserService 会失败（用户服务起不来）
 -keep class com.acsmanager.pro.shizuku.CommandService { *; }
+# ShizukuProvider / Shizuku API 由 Manifest 与 binder 事务动态调用，整包保留
 -keep class rikka.shizuku.** { *; }
+-dontwarn rikka.shizuku.**
 
 # 保留通过反射/系统回调访问的成员
 -keepclassmembers class * {

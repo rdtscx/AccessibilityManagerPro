@@ -261,6 +261,6 @@ object HealthDashboardManager {
     private fun isSelfAccessEnabled(ctx: Context): Boolean {
         val comp = android.content.ComponentName(ctx,
             com.acsmanager.pro.selfguard.SelfAccessService::class.java).flattenToString()
-        return com.acsmanager.pro.core.AccessServiceRepo.enabledStrings(ctx).contains(comp)
+        return com.acsmanager.pro.core.AccessServiceRepo.isEnabled(ctx, comp)
     }
 }

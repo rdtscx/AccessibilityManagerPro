@@ -23,12 +23,12 @@ object AdbSetup {
         "settings put global enable_freeform_support 1"
     )
 
-    /** 引导页展示与复制的文本：三行原样，可直接粘贴到电脑终端逐行执行。 */
+    /** 引导页展示与复制的文本：逐行原样，可直接粘贴到电脑终端逐行执行。 */
     val TEXT: String = LINES.joinToString("\n")
 
     data class LineResult(val line: String, val ok: Boolean, val output: String)
 
-    /** 依次执行三行命令，返回每行的结果；只具备 Root / Shizuku 通道时可用。 */
+    /** 依次执行 [LINES] 中的命令，返回每行的结果；只具备 Root / Shizuku 通道时可用。 */
     fun run(ctx: Context): List<LineResult> = LINES.map { line ->
         val out = Privilege.execShell(ctx, *line.split(' ').toTypedArray())
         val ok = out != null && FAIL_MARKERS.none { out.contains(it, ignoreCase = true) }
