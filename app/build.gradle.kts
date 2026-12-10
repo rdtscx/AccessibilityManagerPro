@@ -18,12 +18,18 @@ android {
         resourceConfigurations.addAll(listOf("zh", "en"))
     }
 
+    // 发布签名密钥由开发者本地持有（.gitignore 已排除 *.keystore，不入库）。
+    // 仅当密钥存在时才使用正式签名，否则回退 debug 签名，保证全新 clone / CI 上
+    // assembleRelease 也能构建出可安装的 APK；持有密钥时行为与原来完全一致。
+    val releaseKeystore = file("../release.keystore")
     signingConfigs {
-        create("release") {
-            storeFile = file("../release.keystore")
-            storePassword = "acsmanager2026"
-            keyAlias = "acsmanager"
-            keyPassword = "acsmanager2026"
+        if (releaseKeystore.exists()) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = "acsmanager2026"
+                keyAlias = "acsmanager"
+                keyPassword = "acsmanager2026"
+            }
         }
     }
 
@@ -31,7 +37,11 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (releaseKeystore.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
